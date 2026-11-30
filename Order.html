@@ -1,0 +1,1814 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Order</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
+    <link rel="dns-prefetch" href="//res.cloudinary.com">
+
+    <style>
+        *{
+            box-sizing:border-box;
+        }
+
+        body{
+            margin:0;
+            font-family:Arial, sans-serif;
+            background:#f5f7fb;
+            color:#111827;
+        }
+
+        .app{
+            max-width:430px;
+            margin:0 auto;
+            min-height:100vh;
+            background:white;
+            padding-bottom:90px;
+            position:relative;
+        }
+
+        .content{
+            padding:14px 16px;
+        }
+
+        .bottom-nav{
+            position:fixed;
+            bottom:0;
+            left:50%;
+            transform:translateX(-50%);
+            width:100%;
+            max-width:430px;
+            height:78px;
+            background:white;
+            border-top:1px solid #e5e7eb;
+            display:flex;
+            justify-content:space-around;
+            align-items:center;
+            z-index:100;
+        }
+
+        .nav-item{
+            text-align:center;
+            font-size:12px;
+            color:#777;
+            text-decoration:none;
+            width:20%;
+            transition:.2s;
+        }
+
+        .nav-item.active{
+            color:#0da34e;
+            font-weight:bold;
+        }
+
+        .nav-icon-img{
+            width:38px;
+            height:38px;
+            object-fit:contain;
+            margin:0 auto 4px;
+            display:block;
+        }
+
+        .nav-icon-wrap{
+            position:relative;
+            display:block;
+            width:38px;
+            height:38px;
+            margin:0 auto 4px;
+        }
+
+        .nav-icon-wrap .nav-icon-img{
+            margin:0;
+        }
+
+        .message-count-badge{
+            position:absolute;
+            top:-5px;
+            right:-4px;
+            min-width:20px;
+            height:20px;
+            padding:0 5px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            color:#fff;
+            background:#ef4444;
+            border:2px solid #fff;
+            border-radius:999px;
+            font-size:10px;
+            font-weight:800;
+            line-height:1;
+            box-shadow:0 2px 5px rgba(0,0,0,.2);
+        }
+
+        .order-center{
+            margin-top:-38px;
+        }
+
+        .order-circle{
+            width:78px;
+            height:78px;
+            border-radius:50%;
+            background:white;
+            margin:0 auto 4px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            border:5px solid #f5f7fb;
+        }
+
+        .order-circle img{
+            width:78px;
+            height:78px;
+            object-fit:contain;
+        }
+
+        .custom-alert{
+            position:fixed;
+            left:50%;
+            top:50%;
+            transform:translate(-50%, -50%);
+            background:#4a4a4a;
+            color:white;
+            padding:14px 26px;
+            border-radius:8px;
+            font-size:14px;
+            z-index:99999;
+            opacity:0;
+            visibility:hidden;
+            transition:.25s ease;
+            box-shadow:0 8px 20px rgba(0,0,0,.18);
+            max-width:82%;
+            text-align:center;
+            line-height:1.4;
+        }
+
+        .custom-alert.show{
+            opacity:1;
+            visibility:visible;
+        }
+
+        .sound-toggle{
+            position:fixed;
+            right:12px;
+            bottom:86px;
+            z-index:1200;
+            padding:9px 12px;
+            border:1px solid #0da34e;
+            border-radius:20px;
+            background:#fff;
+            color:#0da34e;
+            font-size:12px;
+            font-weight:700;
+            box-shadow:0 3px 12px rgb(0 0 0 / 15%);
+        }
+
+        .sound-toggle[hidden]{
+            display:none;
+        }
+
+        .wallet-stats[hidden]{
+            display:none !important;
+        }
+
+        
+    .profile-row{
+        display:flex;
+        align-items:center;
+        gap:12px;
+        margin-bottom:18px;
+    }
+
+    .avatar{
+        width:62px;
+        height:62px;
+        border-radius:50%;
+        overflow:hidden;
+        background:white;
+        flex-shrink:0;
+        box-shadow:0 4px 12px rgba(13,163,78,.25);
+    }
+
+    .avatar img{
+        width:100%;
+        height:100%;
+        object-fit:cover;
+    }
+
+    .username{
+        font-weight:bold;
+        font-size:17px;
+        display:flex;
+        align-items:center;
+        gap:6px;
+        margin-bottom:5px;
+    }
+
+    .username-vip-img{
+        width:20px;
+        height:20px;
+        object-fit:cover;
+        border-radius:6px;
+        flex-shrink:0;
+    }
+
+    .vip-badge{
+        background:#111827;
+        color:#facc15;
+        padding:3px 6px;
+        border-radius:4px;
+        font-size:12px;
+    }
+
+    .credit-row{
+        display:flex;
+        align-items:center;
+        gap:6px;
+        font-weight:bold;
+        flex-wrap:wrap;
+    }
+
+    .label-gray{
+        color:#6b7280;
+    }
+
+    .credit-bar-wrapper{
+        width:90px;
+        height:8px;
+        background:#e5e7eb;
+        border-radius:20px;
+        overflow:hidden;
+    }
+
+    .credit-bar{
+        height:100%;
+        background:#0da34e;
+        border-radius:20px;
+    }
+
+    .wallet-card{
+        background:linear-gradient(135deg,#0da34e,#0f9549);
+        color:white;
+        border-radius:14px;
+        padding:20px 16px;
+        margin-bottom:18px;
+        position:relative;
+        overflow:hidden;
+    }
+
+    .wallet-card::before{
+        content:'';
+        position:absolute;
+        left:-30px;
+        top:40px;
+        width:180px;
+        height:180px;
+        border-radius:50%;
+        background:rgba(255,255,255,0.08);
+    }
+
+    .wallet-card::after{
+        content:'';
+        position:absolute;
+        right:-40px;
+        bottom:-40px;
+        width:160px;
+        height:160px;
+        border-radius:50%;
+        background:rgba(255,255,255,0.06);
+    }
+
+    .wallet-title{
+        font-weight:bold;
+        font-size:15px;
+        margin-bottom:8px;
+        position:relative;
+        z-index:2;
+    }
+
+   .wallet-amount {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    position: relative;
+    z-index: 2;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+.wallet-balance {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    min-width: 0;
+    white-space: nowrap;
+}
+
+.wallet-amount span {
+    font-size: 12px;
+    font-weight: normal;
+}
+
+.wallet-amount .balance-number {
+    font-size: 32px;
+    font-weight: 900;
+}
+
+.wallet-required {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.wallet-required > span {
+    font-size: 11px;
+}
+
+.wallet-required strong {
+    font-size: 17px;
+    font-weight: 900;
+}
+
+.wallet-required strong span {
+    font-size: 17px;
+    font-weight: 900;
+}
+
+.wallet-required[hidden] {
+    display: none;
+}
+
+@media (max-width: 380px) {
+    .wallet-amount {
+        gap: 5px;
+    }
+
+    .wallet-amount .balance-number {
+        font-size: 27px;
+    }
+
+    .wallet-required strong,
+    .wallet-required strong span {
+        font-size: 15px;
+    }
+}
+
+    .wallet-tabs{
+        position:relative;
+        z-index:2;
+    }
+
+    .wallet-tabs button{
+        background:transparent;
+        border:1px solid rgba(255,255,255,.75);
+        color:white;
+        padding:6px 10px;
+        border-radius:20px;
+        margin-right:6px;
+        font-size:12px;
+    }
+
+    .wallet-tabs .active{
+        background:white;
+        color:#0da34e;
+        border-color:white;
+        font-weight:bold;
+    }
+
+    .wallet-stats{
+        display:flex;
+        margin-top:14px;
+        position:relative;
+        z-index:2;
+    }
+
+    .wallet-stat{
+        flex:1;
+        border-right:1px solid rgba(255,255,255,.55);
+        padding-right:8px;
+    }
+
+    .wallet-stat:last-child{
+        border-right:0;
+        padding-left:10px;
+    }
+
+    .wallet-stat small{
+        display:block;
+        margin-bottom:8px;
+    }
+
+    .wallet-stat b{
+        font-size:18px;
+    }
+
+    .info-buttons{
+        display:grid;
+        grid-template-columns:1fr 1fr;
+        gap:8px;
+        margin-bottom:14px;
+    }
+
+    .info-btn{
+        height:58px;
+        background:white;
+        border-radius:8px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        gap:8px;
+        font-weight:bold;
+        font-size:13px;
+        color:#000;
+        text-decoration:none;
+        box-shadow:0 3px 10px rgba(0,0,0,.04);
+    }
+
+    .info-btn img{
+        width:24px;
+        height:24px;
+        object-fit:contain;
+    }
+
+    .vip-row{
+        background:white;
+        border-radius:8px;
+        padding:8px;
+        display:flex;
+        align-items:center;
+        margin-bottom:14px;
+        box-shadow:0 3px 10px rgba(0,0,0,.04);
+    }
+
+    .vip-row .left{
+        font-weight:bold;
+        display:flex;
+        align-items:center;
+        gap:8px;
+    }
+
+    .vip-img{
+        width:30px;
+        height:30px;
+        border-radius:6px;
+        object-fit:cover;
+        background:#111827;
+        flex-shrink:0;
+    }
+
+    .fallback-vip{
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        color:#facc15;
+        font-size:11px;
+        font-weight:bold;
+    }
+
+    .commission{
+        margin-left:auto;
+        background:#0da34e;
+        color:#000;
+        padding:8px 10px;
+        border-radius:8px;
+        font-weight:bold;
+    }
+
+    .animation-box{
+        min-height:202px;
+        background:#0da34e;
+        border-radius:12px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        margin-bottom:20px;
+        overflow:hidden;
+        border:0;
+        position:relative;
+    }
+
+    .center-logo-img{
+        width:92px;
+        height:92px;
+        object-fit:contain;
+    }
+
+    .order-banner-image,
+    .order-banner-video{
+        width:100%;
+        height:202px;
+        display:block;
+    }
+
+    .order-banner-image{
+        object-fit:contain;
+    }
+
+    .order-banner-video{
+        object-fit:cover;
+    }
+
+    video.order-banner-video::-webkit-media-controls-start-playback-button {
+        display: none !important;
+        -webkit-appearance: none;
+    }
+
+    .start-btn,
+    .continue-btn{
+        width:100%;
+        height:44px;
+        border:0;
+        border-radius:4px;
+        background:#0da34e;
+        color:white;
+        font-size:15px;
+        font-weight:bold;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        text-decoration:none;
+    }
+
+    .start-btn:active,
+    .continue-btn:active{
+        transform:scale(.99);
+    }
+
+    .matched-card{
+        width:100%;
+        background:white;
+        border-radius:14px;
+        padding:14px;
+        box-shadow:0 8px 22px rgba(0,0,0,.12);
+    }
+
+    .matched-title{
+        font-size:17px;
+        font-weight:bold;
+        color:#111827;
+        margin-bottom:10px;
+        text-align:center;
+    }
+
+    .product-img{
+        width:100%;
+        height:120px;
+        object-fit:cover;
+        border-radius:10px;
+        background:#f3f4f6;
+        margin-bottom:10px;
+    }
+
+    .product-name{
+        font-size:15px;
+        font-weight:bold;
+        color:#111827;
+        margin-bottom:8px;
+    }
+
+    .product-row{
+        display:flex;
+        justify-content:space-between;
+        font-size:13px;
+        margin-bottom:6px;
+        color:#374151;
+    }
+
+    .product-row b{
+        color:#0da34e;
+    }
+
+    .history-section{
+        margin-top:22px;
+        padding-bottom:20px;
+    }
+
+    .history-title{
+        font-size:16px;
+        font-weight:bold;
+        margin-bottom:10px;
+    }
+
+    .history-card{
+        background:white;
+        border-radius:10px;
+        padding:12px;
+        margin-bottom:10px;
+        box-shadow:0 3px 10px rgba(0,0,0,.04);
+    }
+
+    .history-product{
+        font-weight:bold;
+        font-size:14px;
+        margin-bottom:6px;
+    }
+
+    .history-row{
+        display:flex;
+        justify-content:space-between;
+        font-size:12px;
+        color:#6b7280;
+        margin-bottom:4px;
+    }
+
+
+    
+/* Profile Avatar Chooser */
+button.avatar {
+    display: block;
+    padding: 0;
+    border: 0;
+    cursor: pointer;
+    position: relative;
+    font: inherit;
+}
+.avatar img:not([hidden]) { display: block; }
+.avatar #profileAvatarEmoji {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    background: #f1f5f9;
+}
+.avatar #profileAvatarEmoji[hidden] { display: none; }
+
+.profile-avatar-modal[hidden] { display: none !important; }
+.profile-avatar-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: rgba(0,0,0,.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+}
+.profile-avatar-dialog {
+    width: 100%;
+    max-width: 360px;
+    box-sizing: border-box;
+    background: #fff;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 12px 35px rgba(0,0,0,.2);
+}
+.profile-avatar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+    font-size: 18px;
+    font-weight: bold;
+}
+.profile-avatar-close {
+    border: 0;
+    background: transparent;
+    font-size: 26px;
+    cursor: pointer;
+    color: #555;
+}
+.profile-avatar-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+}
+.profile-avatar-choice {
+    height: 76px;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    background: #f8fafc;
+    cursor: pointer;
+}
+
+.profile-avatar-choice img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.profile-avatar-choice:active {
+    background: #e0f2fe;
+    border-color: #0284c7;
+}
+.profile-avatar-upload {
+    display: block;
+    width: 100%;
+    padding: 13px;
+    box-sizing: border-box;
+    text-align: center;
+    color: white;
+    background: #111827;
+    border-radius: 10px;
+    font-weight: bold;
+    cursor: pointer;
+}
+.profile-avatar-note {
+    margin-top: 10px;
+    color: #777;
+    font-size: 12px;
+    text-align: center;
+}
+
+</style>
+    <link rel="stylesheet" href="workbench-theme.css">
+</head>
+
+<body>
+
+<div class="app">
+
+    <main class="content">
+        
+
+<div class="profile-row">
+    <button type="button" class="avatar" id="profileAvatarButton" aria-label="Change profile photo">
+    <img id="profileAvatarImage" src="https://res.cloudinary.com/dkwg2x7qd/image/upload/v1778628056/profile_h2zimj.png" alt="Profile">
+    <span id="profileAvatarEmoji" hidden></span>
+</button>
+
+    <div>
+        <div class="username">
+    <span id="loggedInUsername">Loading...</span>
+
+    <img
+        src="/media/vip_icons/vip-badge-navy.png"
+        class="username-vip-img"
+    >
+</div>
+
+        <div class="credit-row">
+            <span class="label-gray">Credit Score :</span>
+
+            <div class="credit-bar-wrapper">
+                <div
+                    class="credit-bar"
+                    style="width:100%;"
+                ></div>
+            </div>
+
+            100%
+        </div>
+    </div>
+</div>
+
+<div class="wallet-card">
+
+    
+
+        <div class="wallet-title">
+    <span>Wallet Account</span>
+    
+
+    <span class="wallet-required-label" id="walletBalanceRequiredLabel" hidden>Balance required</span>
+</div>
+
+        <div class="wallet-amount">
+    <div class="wallet-balance">
+        <span class="balance-number" id="loggedInBalance">Loading...</span>
+        <span>USD</span>
+    </div>
+    <div class="wallet-required" id="walletBalanceRequired" hidden>
+        
+        <strong><span id="requiredBalanceAmount">0.00</span> USD</strong>
+    </div>
+</div>
+
+    
+
+    
+
+    <div class="wallet-tabs" data-wallet-tabs>
+        <button class="active" type="button" data-wallet-tab="today">
+            Todays Earnings
+        </button>
+
+        <button type="button" data-wallet-tab="total">
+            Total Earnings
+        </button>
+    </div>
+
+    <div class="wallet-stats" data-wallet-panel="today">
+
+        <div class="wallet-stat">
+
+            <small>
+                Order Revenue
+            </small>
+
+            <b>
+                0.00
+            </b>
+
+        </div>
+
+        <div class="wallet-stat">
+
+            <small>
+                Team
+            </small>
+
+            <b>0.00</b>
+
+        </div>
+
+        <div class="wallet-stat">
+
+            <small>
+                Today Earnings
+            </small>
+
+            <b>0.00</b>
+
+        </div>
+
+    </div>
+
+    <div class="wallet-stats" data-wallet-panel="total" hidden>
+        <div class="wallet-stat">
+            <small>Order Revenue</small>
+            <b>0.00</b>
+        </div>
+        <div class="wallet-stat">
+            <small>Team</small>
+            <b>15887.42</b>
+        </div>
+        <div class="wallet-stat">
+            <small>Total Earnings</small>
+            <b>15887.42</b>
+        </div>
+    </div>
+
+</div>
+
+<div class="info-buttons">
+    <a href="orderdescription.html" class="info-btn">
+        <img src="https://res.cloudinary.com/dkwg2x7qd/image/upload/v1778637234/order_description_wf0ij5.png" alt="Order Description">
+        Order Description
+    </a>
+
+    <a href="pleasenote.html" class="info-btn">
+        <img src="https://res.cloudinary.com/dkwg2x7qd/image/upload/v1778637234/note_vmbnnb.png" alt="Please Note">
+        Please Note
+    </a>
+</div>
+
+<div class="vip-row">
+    <div class="left">
+        
+            <img
+                src="/media/vip_icons/vip-badge-navy.png"
+                class="vip-img"
+            >
+        
+    </div>
+
+    <div class="commission">
+        Comm x
+        
+            0.5%
+        
+    </div>
+</div>
+
+<div class="animation-box">
+    
+        
+            <video
+                id="orderBannerVideo"
+                class="order-banner-video"
+                autoplay
+                muted
+                loop
+                playsinline
+                webkit-playsinline
+                preload="metadata"
+                disablepictureinpicture
+                controlslist="nodownload noplaybackrate noremoteplayback"
+                aria-label="Order banner video"
+            >
+                <source src="https://files-support.com/static/la/fc/elva/reel.mp4">
+                Your browser does not support video playback.
+            </video>
+        
+    
+</div>
+
+
+<script>
+    (() => {
+        const orderBannerVideo = document.getElementById('orderBannerVideo');
+        if (!orderBannerVideo) return;
+
+        const startOrderBannerVideo = () => {
+            orderBannerVideo.defaultMuted = true;
+            orderBannerVideo.muted = true;
+            orderBannerVideo.volume = 0;
+            orderBannerVideo.loop = true;
+            orderBannerVideo.controls = false;
+            orderBannerVideo.setAttribute('muted', '');
+            orderBannerVideo.setAttribute('playsinline', '');
+            orderBannerVideo.setAttribute('webkit-playsinline', '');
+
+            if (orderBannerVideo.paused) {
+                const playAttempt = orderBannerVideo.play();
+                if (playAttempt) playAttempt.catch(() => {});
+            }
+        };
+
+        startOrderBannerVideo();
+        ['loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough'].forEach((eventName) => {
+            orderBannerVideo.addEventListener(eventName, startOrderBannerVideo);
+        });
+        window.addEventListener('pageshow', startOrderBannerVideo);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) startOrderBannerVideo();
+        });
+        document.addEventListener('pointerdown', startOrderBannerVideo, { once: true, capture: true });
+        document.addEventListener('touchstart', startOrderBannerVideo, { once: true, capture: true, passive: true });
+    })();
+</script>
+
+
+
+<a href="start-order.html" class="start-btn">
+    Start (<span id="orderCounter">Loading...</span>)
+</a>
+
+
+    </main>
+
+    <nav class="bottom-nav">
+
+        <a href="home.html"
+           class="nav-item ">
+
+            
+                <img src="https://res.cloudinary.com/dkwg2x7qd/image/upload/v1775243799/ohome.0cf9ec80_edaksd.png" class="nav-icon-img" alt="Home" decoding="async">
+            
+
+            Home
+        </a>
+
+        <a href="records.html"
+           class="nav-item ">
+
+            
+                <img src="https://res.cloudinary.com/dkwg2x7qd/image/upload/v1775243799/orecords.44d9036b_pjxc8m.png" class="nav-icon-img" alt="Records" decoding="async">
+            
+
+            Records
+        </a>
+
+        <a href="Order.html"
+           class="nav-item order-center active">
+
+            <div class="order-circle">
+                
+                    <img src="https://res.cloudinary.com/sqz0dvgk/image/upload/v1788546686/order.png" alt="Order" decoding="async">
+                
+            </div>
+
+            Order
+        </a>
+
+        <a href="Messages.html"
+           class="nav-item ">
+
+            <span class="nav-icon-wrap">
+                
+                    <img src="https://res.cloudinary.com/dkwg2x7qd/image/upload/v1775243799/omessages.7280e6e4_ht6fcx.png" class="nav-icon-img" alt="Messages" decoding="async">
+                
+
+                
+            </span>
+
+            Messages
+        </a>
+
+        <a href="Settings.html"
+           class="nav-item ">
+
+            
+                <img src="https://res.cloudinary.com/dkwg2x7qd/image/upload/v1775243799/oprofile.e21aa036_bkgray.png" class="nav-icon-img" alt="Settings" decoding="async">
+            
+
+            Settings
+        </a>
+
+    </nav>
+
+</div>
+
+<div class="custom-alert" id="customAlertBox"></div>
+
+<button class="sound-toggle" id="soundToggle" type="button">
+    Enable sound
+</button>
+
+<style>
+
+.withdraw-modal-overlay{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.65);
+    z-index:9999;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+}
+
+.withdraw-modal-box{
+    width:310px;
+    background:white;
+    padding:28px 24px 26px;
+    position:relative;
+    border-radius:4px;
+}
+
+.withdraw-modal-close{
+    position:absolute;
+    top:10px;
+    right:14px;
+    background:none;
+    border:0;
+    font-size:28px;
+    cursor:pointer;
+    color:#000;
+}
+
+.withdraw-modal-title{
+    text-align:center;
+    font-size:16px;
+    font-weight:bold;
+    margin-bottom:18px;
+    color:#000;
+}
+
+.withdraw-modal-input{
+    width:100%;
+    height:48px;
+    border:1px solid #ddd;
+    outline:none;
+    padding:0 14px;
+    font-size:14px;
+    text-align:center;
+    margin-bottom:18px;
+}
+
+.withdraw-modal-input::placeholder{
+    color:#b8bdc6;
+}
+
+.withdraw-modal-confirm{
+    width:100%;
+    height:48px;
+    background:#0da34e;
+    color:white;
+    border:0;
+    border-radius:4px;
+    font-size:16px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+</style>
+
+
+<div class="withdraw-modal-overlay" id="withdrawPasswordModal">
+
+    <div class="withdraw-modal-box">
+
+        <button
+            type="button"
+            class="withdraw-modal-close"
+            onclick="closeWithdrawPasswordModal()"
+        >
+            ×
+        </button>
+
+        <div class="withdraw-modal-title">
+            Enter Transaction Password
+        </div>
+
+        <input
+            type="password"
+            id="withdrawTransactionPassword"
+            class="withdraw-modal-input"
+            placeholder="Enter Transaction Password"
+        >
+
+        <input type="hidden" name="csrfmiddlewaretoken" value="YBxJnqyorgxJ1KSClNFRIFRxH8r95lMcOkISJ0fcmibp2wsljT3IBY3DHsxWsfW3">
+
+        <button
+            type="button"
+            class="withdraw-modal-confirm"
+            onclick="confirmWithdrawPassword()"
+        >
+            Confirm
+        </button>
+
+    </div>
+
+</div>
+
+
+<script>
+let passwordRedirectUrl = "";
+
+function openWithdrawPasswordModal(redirectUrl){
+    passwordRedirectUrl = redirectUrl;
+    document.getElementById('withdrawPasswordModal').style.display = 'flex';
+}
+
+function closeWithdrawPasswordModal(){
+    document.getElementById('withdrawPasswordModal').style.display = 'none';
+}
+
+function getCookie(name){
+    let cookieValue = null;
+
+    if(document.cookie && document.cookie !== ''){
+        const cookies = document.cookie.split(';');
+
+        for(let i = 0; i < cookies.length; i++){
+            const cookie = cookies[i].trim();
+
+            if(cookie.substring(0, name.length + 1) === (name + '=')){
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+
+    return cookieValue;
+}
+
+function confirmWithdrawPassword(){
+    const password = document.getElementById('withdrawTransactionPassword').value.trim();
+    const confirmButton = document.querySelector('.withdraw-modal-confirm');
+    const csrfToken = document.querySelector('#withdrawPasswordModal input[name="csrfmiddlewaretoken"]')?.value || getCookie("csrftoken");
+
+    if(!password){
+        showAlert('Please enter transaction password.');
+        return;
+    }
+
+    if(!passwordRedirectUrl){
+        showAlert('Please open Withdrawal again and try once more.');
+        return;
+    }
+
+    confirmButton.disabled = true;
+    confirmButton.textContent = 'Checking...';
+
+    fetch("verify-withdrawl-password.html", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "X-CSRFToken": csrfToken
+        },
+        body: "transaction_password=" + encodeURIComponent(password)
+    })
+    .then(response => {
+        if(!response.ok){
+            throw new Error('The password check could not be completed.');
+        }
+        return response.json();
+    })
+    .then(data => {
+        if(data.success){
+            window.location.href = passwordRedirectUrl;
+        }else{
+            showAlert(data.message || "Incorrect transaction password.");
+        }
+    })
+    .catch(error => {
+        showAlert(error.message || 'The password check failed. Please try again.');
+    })
+    .finally(() => {
+        confirmButton.disabled = false;
+        confirmButton.textContent = 'Confirm';
+    });
+}
+</script>
+
+
+<script>
+function showAlert(message){
+    const alertBox = document.getElementById('customAlertBox');
+
+    if(!alertBox){
+        return;
+    }
+
+    alertBox.innerText = message;
+    alertBox.classList.add('show');
+
+    setTimeout(() => {
+        alertBox.classList.remove('show');
+    }, 2200);
+}
+
+// Keep the unread notification badge current while the user stays on a page.
+(() => {
+    const messagesLink = document.querySelector('.bottom-nav a[href$="Messages.html"]');
+    const badgeHost = messagesLink?.querySelector('.nav-icon-wrap');
+    const endpoint = 'Messages.html/unread-count/';
+    let previousUnreadCount = null;
+    let notificationAudioContext = null;
+    const soundToggle = document.getElementById('soundToggle');
+
+    if (!badgeHost) return;
+
+    const prepareNotificationSound = () => {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return Promise.resolve();
+        notificationAudioContext ||= new AudioContext();
+        if (notificationAudioContext.state === 'suspended') {
+            return notificationAudioContext.resume().catch(() => {});
+        }
+        return Promise.resolve();
+    };
+
+    const playNotificationSound = () => {
+        if (!notificationAudioContext) {
+            prepareNotificationSound();
+            return;
+        }
+        if (notificationAudioContext.state === 'suspended') {
+            prepareNotificationSound().then(playNotificationSound);
+            return;
+        }
+        if (notificationAudioContext.state !== 'running') return;
+        const oscillator = notificationAudioContext.createOscillator();
+        const gain = notificationAudioContext.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(880, notificationAudioContext.currentTime);
+        oscillator.frequency.exponentialRampToValueAtTime(660, notificationAudioContext.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.0001, notificationAudioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.12, notificationAudioContext.currentTime + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, notificationAudioContext.currentTime + 0.18);
+        oscillator.connect(gain);
+        gain.connect(notificationAudioContext.destination);
+        oscillator.start();
+        oscillator.stop(notificationAudioContext.currentTime + 0.2);
+    };
+
+    window.playNotificationSound = playNotificationSound;
+
+    const enableSound = () => {
+        prepareNotificationSound().then(() => {
+            if (notificationAudioContext?.state !== 'running') return;
+            localStorage.setItem('userNotificationSoundEnabled', 'true');
+            soundToggle?.setAttribute('hidden', 'hidden');
+            playNotificationSound();
+        });
+    };
+
+    if (localStorage.getItem('userNotificationSoundEnabled') === 'true') {
+        soundToggle?.setAttribute('hidden', 'hidden');
+    }
+    soundToggle?.addEventListener('click', enableSound);
+
+    ['pointerdown', 'touchstart', 'keydown'].forEach((eventName) => {
+        window.addEventListener(eventName, prepareNotificationSound, { once: true, passive: true });
+    });
+
+    const updateBadge = () => {
+        badgeHost?.querySelector('[data-notification-badge]')?.remove();
+    };
+
+    const updateServiceBadge = (count) => {
+        const serviceBadge = document.querySelector('[data-service-notification-badge]');
+        if (!serviceBadge) return;
+        serviceBadge.textContent = count > 99 ? '99+' : count;
+        serviceBadge.hidden = !count;
+    };
+
+    const refreshUnreadCount = () => {
+        fetch(endpoint, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, cache: 'no-store' })
+            .then((response) => response.ok ? response.json() : null)
+            .then((data) => {
+                if (!data) return;
+                if (previousUnreadCount !== null && data.count > previousUnreadCount) {
+                    playNotificationSound();
+                }
+                previousUnreadCount = data.count;
+                updateBadge(data.count);
+                updateServiceBadge(data.support_count);
+            })
+            .catch(() => {});
+    };
+
+    refreshUnreadCount();
+    window.setInterval(refreshUnreadCount, 3000);
+})();
+
+// Keep staff online status accurate while the user is actively viewing a page.
+(() => {
+    const presenceUrl = "presence/ping/";
+    const pingPresence = () => {
+        if (document.visibilityState !== 'visible') return;
+        fetch(presenceUrl, {
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        }).catch(() => {});
+    };
+
+    pingPresence();
+    window.setInterval(pingPresence, 15000);
+    document.addEventListener('visibilitychange', pingPresence);
+})();
+
+// Warm the browser cache for the other primary pages after the current page
+// is interactive. Navigation remains normal and still works without JS.
+(() => {
+    const activeUrl = window.location.href;
+    const navUrls = [...document.querySelectorAll('.bottom-nav .nav-item')]
+        .map((link) => link.href)
+        .filter((url) => url && url !== activeUrl);
+
+    const prefetchPrimaryPages = () => {
+        navUrls.forEach((url) => {
+            const hint = document.createElement('link');
+            hint.rel = 'prefetch';
+            hint.href = url;
+            hint.as = 'document';
+            document.head.appendChild(hint);
+        });
+    };
+
+    if ('requestIdleCallback' in window) {
+        window.requestIdleCallback(prefetchPrimaryPages, { timeout: 2500 });
+    } else {
+        window.setTimeout(prefetchPrimaryPages, 1200);
+    }
+})();
+</script>
+
+
+
+<style>
+    .page-loading-overlay{
+        position:fixed;
+        inset:0;
+        z-index:100000;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        background:transparent;
+        opacity:0;
+        visibility:hidden;
+        pointer-events:none;
+        transition:opacity .15s ease, visibility .15s ease;
+    }
+
+    .page-loading-overlay.is-active{
+        opacity:1;
+        visibility:visible;
+    }
+
+    .page-loading-spinner{
+        width:44px;
+        height:44px;
+        border:4px solid #d1d5db;
+        border-top-color:#6b7280;
+        border-radius:50%;
+        animation:page-loading-spin .7s linear infinite;
+    }
+
+    @keyframes page-loading-spin{
+        to{transform:rotate(360deg)}
+    }
+
+    @media (prefers-reduced-motion:reduce){
+        .page-loading-overlay{transition:none}
+        .page-loading-spinner{animation-duration:1.4s}
+    }
+
+/* WALLET REQUIRED FINAL FIX */
+.wallet-required {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 6px;
+    text-align: right;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.wallet-required-label {
+    display: block;
+    font-size: 15px;
+    font-weight: bold;
+    line-height: 1.2;
+    transform: none;
+}
+
+.wallet-required-label[hidden] {
+    display: none;
+}
+
+.wallet-required strong {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    font-size: 12px;
+    line-height: 1.15;
+    font-weight: 900;
+}
+
+.wallet-required strong #requiredBalanceAmount {
+    font-size: 32px;
+    font-weight: 900;
+}
+
+.wallet-required strong .required-currency {
+    font-size: 12px;
+    font-weight: normal;
+}
+
+.wallet-required[hidden] {
+    display: none;
+}
+
+@media (max-width: 380px) {
+    .wallet-required strong #requiredBalanceAmount {
+        font-size: 27px;
+    }
+}
+
+
+/* WALLET TITLE ROW ALIGNMENT */
+.wallet-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.wallet-required-label {
+    display: block;
+    margin: 0;
+    font-size: 15px;
+    font-weight: bold;
+    line-height: 1.2;
+    white-space: nowrap;
+    transform: none;
+}
+
+.wallet-required-label[hidden] {
+    display: none;
+}
+
+</style>
+
+<div id="pageLoadingOverlay"
+     class="page-loading-overlay"
+     role="status"
+     aria-label="Loading page"
+     aria-hidden="true">
+    <span class="page-loading-spinner" aria-hidden="true"></span>
+</div>
+
+<script>
+(() => {
+    const overlay = document.getElementById('pageLoadingOverlay');
+
+    if (!overlay) {
+        return;
+    }
+
+    const showLoader = () => {
+        overlay.classList.add('is-active');
+        overlay.setAttribute('aria-hidden', 'false');
+    };
+
+    const hideLoader = () => {
+        overlay.classList.remove('is-active');
+        overlay.setAttribute('aria-hidden', 'true');
+    };
+
+    window.addEventListener('pageshow', hideLoader);
+    window.addEventListener('load', hideLoader);
+    document.addEventListener('DOMContentLoaded', hideLoader);
+    window.setTimeout(hideLoader, 1500);
+    window.addEventListener('beforeunload', showLoader);
+
+    document.addEventListener('click', (event) => {
+        const link = event.target.closest('a[href]');
+
+        if (!link || event.defaultPrevented || event.button !== 0 ||
+            event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+            link.target === '_blank' || link.hasAttribute('download') ||
+            link.dataset.noPageLoader !== undefined ||
+            link.getAttribute('href') === '#') {
+            return;
+        }
+
+        const destination = new URL(link.href, window.location.href);
+        const isSameDocument = destination.pathname === window.location.pathname &&
+            destination.search === window.location.search && destination.hash;
+
+        if (destination.origin === window.location.origin && !isSameDocument) {
+            showLoader();
+        }
+    });
+
+    document.addEventListener('submit', (event) => {
+        if (!event.defaultPrevented && event.target.dataset.noPageLoader === undefined) {
+            showLoader();
+        }
+    });
+})();
+</script>
+
+
+
+
+<script>
+document.querySelectorAll('[data-wallet-tabs]').forEach((tabs) => {
+    const card = tabs.closest('.wallet-card');
+    if (!card) return;
+    const buttons = tabs.querySelectorAll('[data-wallet-tab]');
+    const panels = card.querySelectorAll('[data-wallet-panel]');
+    buttons.forEach((button) => {
+        button.addEventListener('click', () => {
+            const selected = button.dataset.walletTab;
+            buttons.forEach((item) => item.classList.toggle('active', item === button));
+            panels.forEach((panel) => {
+                panel.hidden = panel.dataset.walletPanel !== selected;
+            });
+        });
+    });
+});
+</script>
+<script>
+async function loadLoggedInUsername() {
+    try {
+        const response = await fetch("/api/account", {
+            credentials: "same-origin"
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.status === "success") {
+            document.getElementById("loggedInUsername").textContent =
+                data.account.username;
+        } else {
+            window.location.href = "/index.html";
+        }
+
+    } catch (error) {
+        console.error("Account loading error:", error);
+    }
+}
+
+loadLoggedInUsername();
+</script>
+
+<script>
+async function loadLoggedInUsername() {
+    const usernameElement = document.getElementById("loggedInUsername");
+
+    if (!usernameElement) return;
+
+    try {
+        const response = await fetch("/api/account", {
+            method: "GET",
+            credentials: "same-origin"
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.status === "success" && data.account) {
+            usernameElement.textContent = data.account.username;
+        } else {
+            usernameElement.textContent = "Not logged in";
+            console.error("Account error:", data.message);
+        }
+
+    } catch (error) {
+        usernameElement.textContent = "Loading failed";
+        console.error("Username loading error:", error);
+    }
+}
+
+loadLoggedInUsername();
+</script>
+<script>
+fetch("/api/account", {
+    credentials: "same-origin"
+})
+.then(response => response.json())
+.then(data => {
+    if (data.status === "success") {
+        document.getElementById("loggedInBalance").textContent =
+            Number(data.account.balance).toFixed(2);
+    }
+})
+.catch(error => {
+    console.error("Balance loading error:", error);
+});
+</script>
+
+<script>
+(async function loadOrderCounter() {
+    const counter = document.getElementById('orderCounter');
+    const requiredBox = document.getElementById('walletBalanceRequired');
+    const requiredLabel = document.getElementById('walletBalanceRequiredLabel');
+    const requiredAmount = document.getElementById('requiredBalanceAmount');
+
+    try {
+        const response = await fetch('/api/workbench/products', {
+            credentials: 'same-origin'
+        });
+        const data = await response.json();
+
+        if (!response.ok || data.status !== 'success') {
+            if (counter) counter.textContent = '0/40';
+            return;
+        }
+
+        const count = Math.max(0, Number(data.orderCount) || 0);
+        const limit = Math.max(1, Number(data.orderLimit) || 40);
+
+        if (counter) {
+            counter.textContent = count + '/' + limit;
+        }
+
+        if (
+            data.assignment &&
+            data.assignment.assigned === true &&
+            data.assignment.pending === true
+        ) {
+            const shortfall = Number(data.assignment.shortfall) || 0;
+
+            if (requiredAmount) {
+                requiredAmount.textContent = shortfall.toFixed(2);
+            }
+
+            if (requiredBox) {
+                requiredBox.hidden = false;
+                if (requiredLabel) requiredLabel.hidden = false;
+            }
+        } else if (requiredBox) {
+            requiredBox.hidden = true;
+            if (requiredLabel) requiredLabel.hidden = true;
+        }
+    } catch (error) {
+        console.error('Order counter loading error:', error);
+    }
+})();
+</script>
+
+<script src="/workbench-status.js" defer></script>
+
+<div class="profile-avatar-modal" id="profileAvatarModal" hidden>
+    <div class="profile-avatar-dialog">
+        <div class="profile-avatar-header">
+            <span>Choose Profile Avatar</span>
+            <button type="button" class="profile-avatar-close" id="profileAvatarClose">&times;</button>
+        </div>
+        <div class="profile-avatar-grid">
+            <button type="button" class="profile-avatar-choice" data-avatar="/media/profile_avatar_icons/male-1.png"><img src="/media/profile_avatar_icons/male-1.png" alt="male-1"></button>
+            <button type="button" class="profile-avatar-choice" data-avatar="/media/profile_avatar_icons/male-2.png"><img src="/media/profile_avatar_icons/male-2.png" alt="male-2"></button>
+            <button type="button" class="profile-avatar-choice" data-avatar="/media/profile_avatar_icons/male-3.png"><img src="/media/profile_avatar_icons/male-3.png" alt="male-3"></button>
+            <button type="button" class="profile-avatar-choice" data-avatar="/media/profile_avatar_icons/male-4.png"><img src="/media/profile_avatar_icons/male-4.png" alt="male-4"></button>
+            <button type="button" class="profile-avatar-choice" data-avatar="/media/profile_avatar_icons/male-5.png"><img src="/media/profile_avatar_icons/male-5.png" alt="male-5"></button>
+            <button type="button" class="profile-avatar-choice" data-avatar="/media/profile_avatar_icons/female-1.png"><img src="/media/profile_avatar_icons/female-1.png" alt="female-1"></button>
+            <button type="button" class="profile-avatar-choice" data-avatar="/media/profile_avatar_icons/female-2.png"><img src="/media/profile_avatar_icons/female-2.png" alt="female-2"></button>
+            <button type="button" class="profile-avatar-choice" data-avatar="/media/profile_avatar_icons/female-3.png"><img src="/media/profile_avatar_icons/female-3.png" alt="female-3"></button>
+            <button type="button" class="profile-avatar-choice" data-avatar="/media/profile_avatar_icons/female-4.png"><img src="/media/profile_avatar_icons/female-4.png" alt="female-4"></button>
+        </div>
+        <label class="profile-avatar-upload" for="profileAvatarFile">Choose Photo From Gallery</label>
+        <input type="file" id="profileAvatarFile" accept="image/jpeg,image/png,image/webp,image/avif" hidden>
+        <div class="profile-avatar-note">JPG, PNG, WEBP or AVIF · Maximum 3MB</div>
+    </div>
+</div>
+
+
+<script>
+(function () {
+    const button = document.getElementById("profileAvatarButton");
+    const modal = document.getElementById("profileAvatarModal");
+    const closeButton = document.getElementById("profileAvatarClose");
+    const image = document.getElementById("profileAvatarImage");
+    const emojiElement = document.getElementById("profileAvatarEmoji");
+    const fileInput = document.getElementById("profileAvatarFile");
+
+    if (!button || !modal || !image || !emojiElement || !fileInput) return;
+
+    function showProfileImage(value) {
+        const profile = String(value || "");
+        if (profile.startsWith("emoji:")) {
+            image.hidden = true;
+            emojiElement.textContent = profile.slice(6);
+            emojiElement.hidden = false;
+        } else {
+            emojiElement.hidden = true;
+            image.hidden = false;
+            image.src = profile || "https://res.cloudinary.com/dkwg2x7qd/image/upload/v1778628056/profile_h2zimj.png";
+        }
+    }
+
+    async function loadProfileAvatar() {
+        try {
+            const response = await fetch("/api/account", { credentials: "same-origin" });
+            const data = await response.json();
+            if (response.ok && data.status === "success" && data.account) {
+                showProfileImage(data.account.profile_image);
+            }
+        } catch (error) {
+            console.error("Profile avatar loading error:", error);
+        }
+    }
+
+    button.addEventListener("click", () => { modal.hidden = false; });
+    closeButton.addEventListener("click", () => { modal.hidden = true; });
+    modal.addEventListener("click", event => {
+        if (event.target === modal) modal.hidden = true;
+    });
+
+    modal.querySelectorAll("[data-avatar]").forEach(choice => {
+        choice.addEventListener("click", async () => {
+            try {
+                const response = await fetch("/api/account/profile-avatar", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ avatar: choice.dataset.avatar })
+                });
+                const data = await response.json();
+                if (!response.ok || data.status !== "success") {
+                    alert(data.message || "Could not save avatar");
+                    return;
+                }
+                showProfileImage(data.profile_image);
+                modal.hidden = true;
+            } catch (error) {
+                console.error("Avatar save error:", error);
+                alert("Could not save avatar. Please try again.");
+            }
+        });
+    });
+
+    fileInput.addEventListener("change", async () => {
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+
+        if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type)) {
+            alert("Please choose a JPG, PNG, WEBP or AVIF image.");
+            fileInput.value = "";
+            return;
+        }
+        if (file.size > 3 * 1024 * 1024) {
+            alert("Image size must be 3MB or less.");
+            fileInput.value = "";
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append("profile", file);
+
+        try {
+            const response = await fetch("/api/account/profile-image", {
+                method: "POST",
+                credentials: "same-origin",
+                body: formData
+            });
+            const data = await response.json();
+            if (!response.ok || data.status !== "success") {
+                alert(data.message || "Profile photo upload failed");
+                return;
+            }
+            showProfileImage(data.profile_image);
+            modal.hidden = true;
+        } catch (error) {
+            console.error("Profile upload error:", error);
+            alert("Upload failed. Please try again.");
+        } finally {
+            fileInput.value = "";
+        }
+    });
+
+    loadProfileAvatar();
+})();
+</script>
+
+</body>
+</html>

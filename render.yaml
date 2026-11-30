@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: pushwoosh
+    env: node
+    plan: free
+    buildCommand: npm --prefix backend-test install
+    startCommand: node backend-test/server.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000

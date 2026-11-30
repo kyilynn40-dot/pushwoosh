@@ -1,0 +1,680 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>USDC Collections</title>
+
+    <style>
+        *{box-sizing:border-box}
+
+        body{
+            margin:0;
+            font-family:Arial, sans-serif;
+            background:#121212;
+            color:#e5e7eb;
+            font-size:13px;
+            overflow:hidden;
+        }
+
+        .layout{
+            display:flex;
+            height:100vh;
+        }
+
+        .sidebar{
+            width:248px;
+            background:#181818;
+            border-right:1px solid #333;
+            padding:20px 12px;
+            flex-shrink:0;
+            overflow-y:auto;
+        }
+
+        .logo{
+            padding:0 10px 20px;
+            font-family:Georgia, "Times New Roman", serif;
+            font-size:18px;
+            font-weight:bold;
+            line-height:1.5;
+            color:white;
+        }
+
+        .nav{
+            display:flex;
+            flex-direction:column;
+            gap:5px;
+        }
+
+        .nav a,
+        .dropdown-btn{
+            display:flex;
+            align-items:center;
+            width:100%;
+            min-height:43px;
+            padding:10px 13px;
+            color:#d1d5db;
+            text-decoration:none;
+            border:1px solid transparent;
+            border-radius:8px;
+            background:none;
+            text-align:left;
+            cursor:pointer;
+            font-size:13px;
+            font-family:inherit;
+            line-height:1.3;
+            transition:background-color .18s ease, color .18s ease, border-color .18s ease;
+        }
+
+        .nav a:hover,
+        .dropdown-btn:hover{
+            background:#242424;
+            color:white;
+            border-color:#353535;
+        }
+
+        .nav a.active{
+            background:linear-gradient(135deg,#0d6efd,#2563eb);
+            color:white;
+            border-color:#3b82f6;
+            box-shadow:0 5px 14px rgba(13,110,253,.22);
+        }
+
+        .dropdown-btn{
+            justify-content:space-between;
+        }
+
+        .dropdown.open > .dropdown-btn,
+        .dropdown-btn.section-active{
+            color:#fff;
+            background:#222;
+            border-color:#343434;
+        }
+
+        .dropdown-btn:focus-visible,
+        .nav a:focus-visible{
+            outline:2px solid #60a5fa;
+            outline-offset:2px;
+        }
+
+        .nav-notification-badge{
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            min-width:20px;
+            height:20px;
+            margin-left:auto;
+            padding:0 6px;
+            border-radius:999px;
+            background:#dc2626;
+            color:#fff;
+            font-size:11px;
+            font-weight:bold;
+            line-height:1;
+        }
+
+        .nav-notification-badge[hidden]{
+            display:none;
+        }
+
+        .dropdown-menu{
+            display:none;
+            margin:5px 0 2px 13px;
+            padding:4px 0 4px 11px;
+            border-left:1px solid #3a3a3a;
+        }
+
+        .dropdown.open .dropdown-menu{
+            display:block;
+        }
+
+        .dropdown-menu a{
+            position:relative;
+            min-height:39px;
+            padding:9px 12px 9px 21px;
+            border-radius:7px;
+            font-size:13px;
+        }
+
+        .dropdown-menu a::before{
+            position:absolute;
+            left:7px;
+            top:50%;
+            width:5px;
+            height:5px;
+            content:"";
+            background:#6b7280;
+            border-radius:50%;
+            transform:translateY(-50%);
+        }
+
+        .dropdown-menu a:hover::before,
+        .dropdown-menu a.active::before{
+            background:#fff;
+        }
+
+        .arrow{
+            width:8px;
+            height:8px;
+            margin:0 4px 4px 14px;
+            flex:0 0 8px;
+            border-right:1.5px solid currentColor;
+            border-bottom:1.5px solid currentColor;
+            transform:rotate(45deg);
+            transition:transform .2s ease, margin .2s ease;
+        }
+
+        .dropdown.open .arrow{
+            margin-top:5px;
+            margin-bottom:0;
+            transform:rotate(225deg);
+        }
+
+        .main{
+            flex:1;
+            min-width:0;
+            display:flex;
+            flex-direction:column;
+            background:#111;
+        }
+
+        .topbar{
+            height:54px;
+            background:#151515;
+            border-bottom:1px solid #333;
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            padding:0 16px;
+            flex-shrink:0;
+        }
+
+        .breadcrumb{
+            color:#9ca3af;
+        }
+
+        .breadcrumb b{
+            color:white;
+        }
+
+        .top-actions button{
+            background:#111827;
+            color:white;
+            border:1px solid #4b5563;
+            padding:8px 18px;
+            border-radius:3px;
+            margin-left:8px;
+            cursor:pointer;
+        }
+
+        .top-actions .logout-btn{
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            background:#dc2626;
+            color:white;
+            border:1px solid #ef4444;
+            padding:8px 18px;
+            border-radius:3px;
+            margin-left:8px;
+            cursor:pointer;
+            text-decoration:none;
+            transition:.2s;
+        }
+
+        .top-actions .logout-btn:hover{
+            background:#ef4444;
+        }
+
+        .content{
+            flex:1;
+            min-height:0;
+            padding:14px;
+            overflow:auto;
+        }
+
+        .staff-message{
+            position:fixed;
+            top:138px;
+            left:50%;
+            transform:translateX(-50%);
+            z-index:10000;
+            min-width:280px;
+            max-width:min(520px, calc(100vw - 32px));
+            padding:14px 24px;
+            border-radius:6px;
+            background:#3f3f3f;
+            color:#fff;
+            font-weight:bold;
+            text-align:center;
+            box-shadow:0 8px 22px rgba(0,0,0,.35);
+            animation:staffToastIn .2s ease-out;
+        }
+
+        @keyframes staffToastIn{
+            from{opacity:0;transform:translate(-50%, -8px)}
+            to{opacity:1;transform:translate(-50%, 0)}
+        }
+
+        .panel{
+            background:#181818;
+            border:1px solid #333;
+            border-radius:4px;
+            padding:16px;
+        }
+
+        .tab{
+            background:#0d6efd;
+            color:white;
+            padding:12px 18px;
+            display:inline-block;
+            margin-bottom:12px;
+            border-radius:2px;
+        }
+
+        
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            Pushwoosh<br>
+            management system
+        </div>
+
+        <div class="nav">
+
+            <a href="staff-usdc.html">USDC Collections</a>
+            <a href="staff.html"
+               class="">
+                Home page
+            </a>
+
+            <a href="user-management.html"
+               class="">
+                Member management
+            </a>
+
+            <a href="vip-levels.html"
+               class="">
+                VIP Level Management
+            </a>
+
+            <div class="dropdown" id="transactionDropdown">
+
+                <button type="button"
+                        class="dropdown-btn "
+                        aria-expanded="false"
+                        aria-controls="transactionMenu"
+                        onclick="toggleDropdown('transactionDropdown')">
+                    <span>Transaction management</span>
+                    <span class="arrow" aria-hidden="true"></span>
+                </button>
+
+                <div class="dropdown-menu" id="transactionMenu">
+
+                    <a href="withdrawal-management.html"
+                       class="">
+                        Withdrawal management
+                        <span class="nav-notification-badge"
+                              data-staff-withdrawal-badge
+                              >
+                            6
+                        </span>
+                    </a>
+
+                    <a href="deposit-management.html"
+                       class="">
+                        Deposit management
+                    </a>
+
+                    <a href="order-management.html"
+                       class="">
+                        Order management
+                    </a>
+
+                </div>
+
+            </div>
+
+            <div class="dropdown" id="productDropdown">
+
+                <button type="button"
+                        class="dropdown-btn "
+                        aria-expanded="false"
+                        aria-controls="productMenu"
+                        onclick="toggleDropdown('productDropdown')">
+                    <span>Product management</span>
+                    <span class="arrow" aria-hidden="true"></span>
+                </button>
+
+                <div class="dropdown-menu" id="productMenu">
+                    <a href="product-list.html"
+                       class="">
+                        Product list
+                    </a>
+
+                    <a href="product-evaluation.html"
+                       class="">
+                        Product evaluation
+                    </a>
+                </div>
+
+            </div>
+            <a
+                href="staff.html"
+                class=""
+            >
+                User Home Page Editor
+            </a>
+            <a href="customerservice-management.html"
+               class="">
+                Customer Service Management
+                <span class="nav-notification-badge"
+                      data-staff-unread-badge
+                      hidden>
+                    0
+                </span>
+            </a>
+
+        </div>
+
+    </aside>
+
+    <main class="main">
+
+        <div class="topbar">
+            <div class="breadcrumb">
+                <b>USDC Collections</b>
+                &nbsp;/&nbsp;
+                Management
+            </div>
+
+            <div class="top-actions">
+                <button>Reset</button>
+                <button>Loan</button>
+                <button>Withdraw</button>
+                <button>Order</button>
+                <a href="/admin-logout.html" class="logout-btn">
+                    Logout
+                </a>
+
+            </div>
+        </div>
+
+        <div class="content">
+            
+            
+<section class="usdc-panel">
+<h2>Payment wallet settings</h2>
+<p>Changing the receiving wallet applies to new signatures. Existing authorizations keep their signed recipient. Admin and collection wallet settings are used for deployment; changing them here does not change an existing contract's roles.</p>
+<form method="post" class="usdc-settings"><input type="hidden" name="csrfmiddlewaretoken" value="5R9spiZ43xFZbprMdvhyWy0uQLuVRpgV24uyCIFASbfOcjZ6jyphTJW4ySuzmtS5">
+<label>Receiving wallet <input name="treasury" value="0xb1ba83c74940A4077C85025d88e42211443bA685" required pattern="0x[0-9a-fA-F]{40}"></label>
+<label>Admin wallet <input name="admin_wallet" value="" pattern="0x[0-9a-fA-F]{40}"></label>
+<label>Staff collection wallet <input name="collector_wallet" value="" pattern="0x[0-9a-fA-F]{40}"></label>
+<label>Deployed collection contract <input name="contract" value="" pattern="0x[0-9a-fA-F]{40}"></label>
+<button type="submit">Save payment settings</button>
+</form>
+<p>Save the admin and staff wallet addresses, then deploy from the server’s blockchain directory using the mainnet command in the payment guide. Deployment costs real ETH. After confirmation, save the returned contract address above.</p>
+<button type="button" id="usdc-deploy">Show deployment instructions</button>
+</section>
+
+
+<link rel="stylesheet" href="/static/core/usdc-payments.css">
+<script id="usdc-config" type="application/json">{"contract": "", "treasury": "0xb1ba83c74940A4077C85025d88e42211443bA685", "admin": "", "collector": "", "projectId": "0e9d36ba9775ba621552d60db6a74525"}</script>
+<section class="usdc-panel" data-usdc data-mode="staff" data-records="/staff/usdc/records/">
+  <input type="hidden" name="csrfmiddlewaretoken" value="5R9spiZ43xFZbprMdvhyWy0uQLuVRpgV24uyCIFASbfOcjZ6jyphTJW4ySuzmtS5">
+  <p class="usdc-eyebrow">Ethereum Mainnet · Real USDC</p>
+  <h1>USDC collections</h1>
+  <p>Up to <strong>100 USDC total</strong> across multiple payments. Collections stop at the signed expiry, 365 days from signing.</p>
+  <dl><dt>USDC recipient</dt><dd id="usdc-treasury"></dd><dt>Approved payment contract</dt><dd id="usdc-contract"></dd></dl>
+  
+  <p>Connect an authorized staff wallet. Enter the amount and a unique invoice reference. The first collection activates the signed authorization. Subsequent collections reduce its remaining cap. Your wallet pays gas.</p>
+  
+  <div class="usdc-actions">
+    <button type="button" id="usdc-connect" disabled>Connect wallet</button>
+    
+    <button type="button" id="usdc-refresh">Refresh status</button>
+  </div>
+  <p id="usdc-status" role="status" aria-live="polite">Preparing wallet connection…</p>
+  
+  <h2>Saved authorizations</h2>
+  <div id="usdc-records"></div>
+</section>
+<script type="module" src="/static/core/usdc-payments/usdc-payments.js"></script>
+
+
+        </div>
+
+    </main>
+
+</div>
+
+<script>
+    window.setTimeout(function(){
+        document.querySelectorAll('[data-staff-message]').forEach(function(message){
+            message.remove();
+        });
+    }, 3500);
+
+    document.querySelectorAll('.dropdown').forEach((dropdown) => {
+        const hasActivePage = Boolean(dropdown.querySelector('.dropdown-menu a.active'));
+        const savedOpen = localStorage.getItem(`${dropdown.id}Open`) === 'true';
+
+        setDropdownState(dropdown, hasActivePage || savedOpen);
+    });
+
+    function setDropdownState(dropdown, shouldOpen){
+        dropdown.classList.toggle('open', shouldOpen);
+        dropdown.querySelector('.dropdown-btn')
+            .setAttribute('aria-expanded', String(shouldOpen));
+    }
+
+    function toggleDropdown(dropdownId){
+        const dropdown = document.getElementById(dropdownId);
+        const shouldOpen = !dropdown.classList.contains('open');
+
+        setDropdownState(dropdown, shouldOpen);
+        localStorage.setItem(`${dropdownId}Open`, String(shouldOpen));
+    }
+
+    let staffNotificationAudioContext;
+    let staffUnreadCount = Number(
+        document.querySelector('[data-staff-unread-badge]')?.textContent.trim()
+    ) || 0;
+    let staffPendingWithdrawalCount = Number(
+        document.querySelector('[data-staff-withdrawal-badge]')?.textContent.trim()
+    ) || 0;
+
+    function enableStaffNotificationAudio(){
+        if(!staffNotificationAudioContext){
+            staffNotificationAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        if(staffNotificationAudioContext.state === 'suspended'){
+            staffNotificationAudioContext.resume();
+        }
+    }
+
+    function playStaffNotificationSound(){
+        enableStaffNotificationAudio();
+
+        if(!staffNotificationAudioContext || staffNotificationAudioContext.state !== 'running'){
+            return;
+        }
+
+        const oscillator = staffNotificationAudioContext.createOscillator();
+        const gain = staffNotificationAudioContext.createGain();
+        const startTime = staffNotificationAudioContext.currentTime;
+
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(880, startTime);
+        oscillator.frequency.setValueAtTime(660, startTime + 0.12);
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.18, startTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.28);
+        oscillator.connect(gain);
+        gain.connect(staffNotificationAudioContext.destination);
+        oscillator.start(startTime);
+        oscillator.stop(startTime + 0.3);
+    }
+
+    document.addEventListener('pointerdown', enableStaffNotificationAudio, {once:true});
+    document.addEventListener('keydown', enableStaffNotificationAudio, {once:true});
+
+    function updateStaffUnreadBadge(count){
+        const badge = document.querySelector('[data-staff-unread-badge]');
+
+        if(!badge){
+            return;
+        }
+
+        badge.textContent = count > 99 ? '99+' : String(count);
+        badge.hidden = count === 0;
+    }
+
+    function updateStaffPendingWithdrawalBadge(count){
+        const badge = document.querySelector('[data-staff-withdrawal-badge]');
+
+        if(!badge){
+            return;
+        }
+
+        badge.textContent = count > 99 ? '99+' : String(count);
+        badge.hidden = count === 0;
+    }
+
+    function pollStaffNotifications(){
+        fetch('/staff/support/unread-count/', {cache:'no-store'})
+            .then(response => response.ok ? response.json() : Promise.reject(response))
+            .then(data => {
+                const count = Number(data.count) || 0;
+
+                if(count > staffUnreadCount){
+                    playStaffNotificationSound();
+                }
+
+                staffUnreadCount = count;
+                updateStaffUnreadBadge(count);
+                const withdrawalCount = Number(data.withdrawal_count) || 0;
+
+                if(withdrawalCount > staffPendingWithdrawalCount){
+                    playStaffNotificationSound();
+                }
+
+                staffPendingWithdrawalCount = withdrawalCount;
+                updateStaffPendingWithdrawalBadge(withdrawalCount);
+            })
+            .catch(() => {});
+    }
+
+    window.setInterval(pollStaffNotifications, 2500);
+</script>
+
+<style>
+    .page-loading-overlay{
+        position:fixed;
+        inset:0;
+        z-index:100000;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        background:transparent;
+        opacity:0;
+        visibility:hidden;
+        pointer-events:none;
+        transition:opacity .15s ease, visibility .15s ease;
+    }
+
+    .page-loading-overlay.is-active{
+        opacity:1;
+        visibility:visible;
+    }
+
+    .page-loading-spinner{
+        width:44px;
+        height:44px;
+        border:4px solid #d1d5db;
+        border-top-color:#6b7280;
+        border-radius:50%;
+        animation:page-loading-spin .7s linear infinite;
+    }
+
+    @keyframes page-loading-spin{
+        to{transform:rotate(360deg)}
+    }
+
+    @media (prefers-reduced-motion:reduce){
+        .page-loading-overlay{transition:none}
+        .page-loading-spinner{animation-duration:1.4s}
+    }
+</style>
+
+<div id="pageLoadingOverlay"
+     class="page-loading-overlay"
+     role="status"
+     aria-label="Loading page"
+     aria-hidden="true">
+    <span class="page-loading-spinner" aria-hidden="true"></span>
+</div>
+
+<script>
+(() => {
+    const overlay = document.getElementById('pageLoadingOverlay');
+
+    if (!overlay) {
+        return;
+    }
+
+    const showLoader = () => {
+        overlay.classList.add('is-active');
+        overlay.setAttribute('aria-hidden', 'false');
+    };
+
+    const hideLoader = () => {
+        overlay.classList.remove('is-active');
+        overlay.setAttribute('aria-hidden', 'true');
+    };
+
+    window.addEventListener('pageshow', hideLoader);
+    window.addEventListener('load', hideLoader);
+    document.addEventListener('DOMContentLoaded', hideLoader);
+    window.setTimeout(hideLoader, 1500);
+    window.addEventListener('beforeunload', showLoader);
+
+    document.addEventListener('click', (event) => {
+        const link = event.target.closest('a[href]');
+
+        if (!link || event.defaultPrevented || event.button !== 0 ||
+            event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+            link.target === '_blank' || link.hasAttribute('download') ||
+            link.dataset.noPageLoader !== undefined ||
+            link.getAttribute('href') === '#') {
+            return;
+        }
+
+        const destination = new URL(link.href, window.location.href);
+        const isSameDocument = destination.pathname === window.location.pathname &&
+            destination.search === window.location.search && destination.hash;
+
+        if (destination.origin === window.location.origin && !isSameDocument) {
+            showLoader();
+        }
+    });
+
+    document.addEventListener('submit', (event) => {
+        if (!event.defaultPrevented && event.target.dataset.noPageLoader === undefined) {
+            showLoader();
+        }
+    });
+})();
+</script>
+
+
+</body>
+</html>

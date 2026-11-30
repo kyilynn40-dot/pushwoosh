@@ -1,0 +1,1610 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Home</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
+    <link rel="dns-prefetch" href="//res.cloudinary.com">
+
+    <style>
+        *{
+            box-sizing:border-box;
+        }
+
+        body{
+            margin:0;
+            font-family:Arial, sans-serif;
+            background:#f5f7fb;
+            color:#111827;
+        }
+
+        .app{
+            max-width:430px;
+            margin:0 auto;
+            min-height:100vh;
+            background:white;
+            padding-bottom:90px;
+            position:relative;
+        }
+
+        .content{
+            padding:14px 16px;
+        }
+
+        .bottom-nav{
+            position:fixed;
+            bottom:0;
+            left:50%;
+            transform:translateX(-50%);
+            width:100%;
+            max-width:430px;
+            height:78px;
+            background:white;
+            border-top:1px solid #e5e7eb;
+            display:flex;
+            justify-content:space-around;
+            align-items:center;
+            z-index:100;
+        }
+
+        .nav-item{
+            text-align:center;
+            font-size:12px;
+            color:#777;
+            text-decoration:none;
+            width:20%;
+            transition:.2s;
+        }
+
+        .nav-item.active{
+            color:#0da34e;
+            font-weight:bold;
+        }
+
+        .nav-icon-img{
+            width:38px;
+            height:38px;
+            object-fit:contain;
+            margin:0 auto 4px;
+            display:block;
+        }
+
+        .nav-icon-wrap{
+            position:relative;
+            display:block;
+            width:38px;
+            height:38px;
+            margin:0 auto 4px;
+        }
+
+        .nav-icon-wrap .nav-icon-img{
+            margin:0;
+        }
+
+        .message-count-badge{
+            position:absolute;
+            top:-5px;
+            right:-4px;
+            min-width:20px;
+            height:20px;
+            padding:0 5px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            color:#fff;
+            background:#ef4444;
+            border:2px solid #fff;
+            border-radius:999px;
+            font-size:10px;
+            font-weight:800;
+            line-height:1;
+            box-shadow:0 2px 5px rgba(0,0,0,.2);
+        }
+
+        .order-center{
+            margin-top:-38px;
+        }
+
+        .order-circle{
+            width:78px;
+            height:78px;
+            border-radius:50%;
+            background:white;
+            margin:0 auto 4px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            border:5px solid #f5f7fb;
+        }
+
+        .order-circle img{
+            width:78px;
+            height:78px;
+            object-fit:contain;
+        }
+
+        .custom-alert{
+            position:fixed;
+            left:50%;
+            top:50%;
+            transform:translate(-50%, -50%);
+            background:#4a4a4a;
+            color:white;
+            padding:14px 26px;
+            border-radius:8px;
+            font-size:14px;
+            z-index:99999;
+            opacity:0;
+            visibility:hidden;
+            transition:.25s ease;
+            box-shadow:0 8px 20px rgba(0,0,0,.18);
+            max-width:82%;
+            text-align:center;
+            line-height:1.4;
+        }
+
+        .custom-alert.show{
+            opacity:1;
+            visibility:visible;
+        }
+
+        .sound-toggle{
+            position:fixed;
+            right:12px;
+            bottom:86px;
+            z-index:1200;
+            padding:9px 12px;
+            border:1px solid #0da34e;
+            border-radius:20px;
+            background:#fff;
+            color:#0da34e;
+            font-size:12px;
+            font-weight:700;
+            box-shadow:0 3px 12px rgb(0 0 0 / 15%);
+        }
+
+        .sound-toggle[hidden]{
+            display:none;
+        }
+
+        .wallet-stats[hidden]{
+            display:none !important;
+        }
+
+        
+    .campaign-modal {
+        position: fixed !important;
+        top: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        z-index: 2147483647 !important;
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: rgba(0, 0, 0, .62);
+    }
+
+    .campaign-modal[hidden] { display: none !important; }
+
+    .campaign-modal-card {
+        position: relative !important;
+        width: min(100%, 390px);
+        max-height: 90vh;
+        overflow: auto;
+        border-radius: 12px;
+        background: white;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, .3);
+    }
+
+    .campaign-modal-card img {
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+
+    .campaign-modal-close {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        width: 34px;
+        height: 34px;
+        border: 0;
+        border-radius: 50%;
+        color: #fff;
+        background: rgba(0, 0, 0, .65);
+        font-size: 24px;
+        line-height: 1;
+        cursor: pointer;
+    }
+
+    .logo-area {
+        height: 52px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        padding-left: 16px;
+        background: white;
+    }
+
+    .logo-text {
+        color: #0da34e;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 22px;
+        line-height: 1;
+        text-align: left;
+        letter-spacing: -.5px;
+        font-weight: 700;
+    }
+
+    .marquee-bar {
+        height: 28px;
+        display: flex;
+        align-items: center;
+        overflow: hidden;
+        color: white;
+        background: #000;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+
+    .marquee-bar span {
+        display: inline-block;
+        padding-left: 100%;
+        animation: marquee 1345s linear infinite;
+        animation-delay: -1070.576651096344s;
+    }
+
+    @keyframes marquee {
+        from {
+            transform: translateX(0);
+        }
+
+        to {
+            transform: translateX(-100%);
+        }
+    }
+
+    .hero-media {
+        width: 100%;
+        height: 178px;
+        display: block;
+        margin: 16px 0 22px;
+        border-radius: 8px;
+        object-fit: cover;
+        background: #e5e7eb;
+    }
+
+    video.hero-media::-webkit-media-controls-start-playback-button {
+        display: none !important;
+        -webkit-appearance: none;
+    }
+
+    .menu-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 18px 12px;
+        margin-bottom: 18px;
+    }
+
+    .menu-item {
+        color: #000;
+        text-align: center;
+        font-size: 12px;
+        line-height: 1.25;
+    }
+
+    .menu-link {
+        display: block;
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .menu-icon {
+        position: relative;
+        width: 42px;
+        height: 42px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 8px;
+    }
+
+
+    .service-notification-badge {
+        position: absolute;
+        top: -5px;
+        right: -8px;
+        min-width: 19px;
+        height: 19px;
+        padding: 0 5px;
+        border-radius: 12px;
+        background: #e53935;
+        color: #fff;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 19px;
+        text-align: center;
+        box-sizing: border-box;
+        z-index: 2;
+    }
+    .service-notification-badge[hidden] {
+        display: none;
+    }
+
+    .menu-icon img {
+        width: 40px;
+        height: 40px;
+        object-fit: contain;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin-bottom: 18px;
+    }
+
+    .stats-left {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .stats-card {
+        position: relative;
+        min-height: 84px;
+        padding: 10px 8px;
+        overflow: hidden;
+        background: white;
+        border: 1px solid #000;
+        border-radius: 9px;
+    }
+
+    .stats-tall {
+        min-height: 174px;
+    }
+
+    .stats-title {
+        position: relative;
+        z-index: 1;
+        margin-bottom: 6px;
+        color: #000;
+        font-size: 12px;
+    }
+
+    .stats-value {
+        position: relative;
+        z-index: 1;
+        margin-bottom: 3px;
+        color: #000;
+        font-size: 22px;
+        font-weight: bold;
+    }
+
+    .stats-sub {
+        position: relative;
+        z-index: 1;
+        color: #000;
+        font-size: 10px;
+        line-height: 1.2;
+    }
+
+    .percent-tag {
+        display: inline-block;
+        margin-right: 2px;
+        padding: 1px 3px;
+        color: white;
+        background: #000;
+        border-radius: 3px;
+        font-size: 9px;
+    }
+
+    .small-chart {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        height: 48px;
+        z-index: 0;
+        pointer-events: none;
+    }
+
+    .big-chart {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        height: 95px;
+        z-index: 0;
+        pointer-events: none;
+    }
+
+    .wave-shape {
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .vip-title {
+        margin: 8px 0 12px;
+        color: #000;
+        font-size: 16px;
+        font-weight: bold;
+    }
+
+    .vip-card {
+        height: 64px;
+        display: flex;
+        align-items: center;
+        margin-bottom: 18px;
+        padding: 0 12px;
+        color: white;
+        text-decoration: none;
+        background: #0da34e;
+        border-radius: 8px;
+        font-size: 18px;
+        font-weight: bold;
+    }
+
+    .vip-icon {
+        width: 36px;
+        height: 36px;
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        margin-right: 10px;
+        overflow: hidden;
+        color: #facc15;
+        background: #111827;
+        border-radius: 10px;
+        font-size: 18px;
+        font-weight: bold;
+    }
+
+    .vip-icon img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .vip-enter {
+        margin-left: auto;
+        font-size: 14px;
+    }
+
+    </style>
+    <link rel="stylesheet" href="workbench-theme.css">
+</head>
+
+<body>
+
+<div class="app">
+
+    <main class="content">
+        
+
+<div class="logo-area">
+    <div class="logo-text">
+        Pushwoosh
+    </div>
+</div>
+
+<div class="marquee-bar">
+    <span>
+        Jesse PettyGet commission:4731USDOtis HamletGet commission:4716USDAnnabelle HertyGet commission:348USDClement LloydGet commission:4182USDRebecca StuartGet commission:1798USDAlma PollittGet commission:2758USDBennett JessieGet commission:1863USDJanet MacAdamGet commission:4606USDJulia JennyGet commission:3891USDTheobald TateGet commission:1314USDNellazeGet commission:0.10USDDana PitmanGet commission:2752USDWillie BeardGet commission:2504USDCedric HodgsonGet commission:4972USDMalcolm MatthewGet commission:4610USDStanford SharpGet commission:2062USDMichelle HoustonGet commission:2260USDKerwin KeppelGet commission:4754USDAugustine IV.Get commission:1476USDBaron AugustusGet commission:1758USDBerton KingsleyGet commission:1449USDMarshall MarionGet commission:1481USDGuy ErnestGet commission:1987USDDaniel BessGet commission:2260USDYvonne MaloryGet commission:316USDAbbott HoratioGet commission:3837USDSteven BeaufortGet commission:1451USDLynn SailsburyGet commission:293USDConrad HaggaiGet commission:1707USDXanthe CockerGet commission:2123USDQuintina HardyGet commission:3707USDElla NicholasGet commission:325USDMurray RoseGet commission:4349USDMuriel BrookeGet commission:3283USDKeith BuckleGet commission:4560USDTina HicksGet commission:2683USDZona BackGet commission:2315USDLilith EdmundGet commission:3726USDAlberta BellamyGet commission:498USDMadeline FeltonGet commission:3452USDHedda ConstanceGet commission:1158USDLaurel JordanGet commission:1690USDLionel DuBoisGet commission:1214USDTobey LawGet commission:4426USDNellazeGet commission:0.15USDGwendolyn BaldwinGet commission:1421USDCorey DavyGet commission:667USDTiffany WellsGet commission:921USDMolly PiersGet commission:476USDJoyce ChildGet commission:3005USDAmos BirdGet commission:2158USDMay WatersGet commission:2332USDBeryl JacksonGet commission:3338USDEdmund JoeGet commission:683USDArchibald WattGet commission:2243USDHazel CarpenterGet commission:3434USDParker NoraGet commission:3494USDAgatha WesleyGet commission:1427USDMark MargeryGet commission:3548USDNorman TolandGet commission:220USDChristine BlackGet commission:2927USDSophia HughesGet commission:1010USDKen NahumGet commission:2665USDNellazeGet commission:0.10USDLinda NathanieiGet commission:2881USDBrandon ChapmanGet commission:1274USDCarlGet commission:4725USDHarry GardnerGet commission:926USDAvery PatrickGet commission:4540USDWalter JoshGet commission:1110USDNellazeGet commission:0.10USDJonas CurmeGet commission:4871USDNellazeGet commission:0.12USDBerton KingsleyGet commission:4402USDNellazeGet commission:0.07USDNellazeGet commission:0.15USDRobin RuthGet commission:2079USDMaud OwenGet commission:144USDNellazeGet commission:0.09USDNellazeGet commission:0.10USDGail HowardGet commission:3866USDNick GrahamGet commission:2247USDPage MarthaGet commission:1183USDEllis SalomeGet commission:4821USDIvy BillyGet commission:2793USDRichard Lou(ie)Get commission:737USDAbraham AckermanGet commission:4982USDRobert LattimoreGet commission:1547USDElvis HuxleyGet commission:445USDNicole EdisonGet commission:3557USDAubrey MondGet commission:4766USDAbigail PeacockGet commission:3706USDAnna JonsonGet commission:4185USDMerlin MooreGet commission:4772USDBurton CarolineGet commission:4380USDBing ChurchillGet commission:3360USDMerle FinnGet commission:1370USDElvira DenisGet commission:2707USDBenedict StellaGet commission:4588USDVeromca SaroyanGet commission:2590USDLesley JasperGet commission:597USDBernie WyldGet commission:4592USDHamiltion MarkGet commission:3618USDWright NehemiahGet commission:111USDElijah DeQuinceyGet commission:1562USDHarold CarllyleGet commission:182USDFranklin RuskinGet commission:1591USDOgden GrantGet commission:3238USDMuriel BrookeGet commission:3748USDQuintion StephenGet commission:634USDBishop ClareGet commission:1965USDQueena KittyGet commission:4646USDPolly HillGet commission:2746USDEdison NellGet commission:1296USDNellazeGet commission:0.15USDWinston KennanGet commission:1601USDEarl NellyGet commission:2965USDChrist SamuelGet commission:3715USDUna LenaGet commission:2112USDLambert GeoffreyGet commission:2855USDNellazeGet commission:0.15USDRegan AddisonGet commission:2296USDJoy HobbesGet commission:4964USDErin GosseGet commission:650USDCeleste LyndGet commission:3402USDWinfred DickeyGet commission:3382USDMona SoutheyGet commission:453USDMandel MarnerGet commission:1037USDAtwood RichardGet commission:3568USDNicholas MicahGet commission:4099USDGeorge PigouGet commission:4876USDChristian JonahGet commission:584USDGenevieve BloomfieldGet commission:4914USDLydia TitusGet commission:1450USDFerdinand NorthGet commission:2486USDBertha ServiceGet commission:791USDBrady TerryGet commission:4055USDQuincy SapirGet commission:3922USDMaurice CoverdaleGet commission:3256USDLindsay WyatGet commission:2966USDMyron MaggieGet commission:4922USDViolet LucasGet commission:3385USDZachary II.Get commission:2408USDCornelia SaulGet commission:1107USDCoral BensonGet commission:2792USDLisa SusannaGet commission:100USDValentina MorleyGet commission:2861USDGregary BobGet commission:890USDJodie RossettiGet commission:2447USDLucy JulietGet commission:778USDVirginia RogerGet commission:3452USDHedy JonathanGet commission:1921USDNellazeGet commission:0.10USDTess BertieGet commission:2992USDNellazeGet commission:0.11USDBlanche HumeGet commission:1455USDGrace PaulGet commission:1948USDBarret ZimmermanGet commission:1630USDBeverly YeatesGet commission:217USDRex SonmerfieldGet commission:2177USDAlexia ThompsonGet commission:1666USDArmstrong ConanGet commission:3620USDNellazeGet commission:0.09USDAntonio DorotheaGet commission:4510USDGeraldine JuliusGet commission:729USDEvan AgnesGet commission:4471USDHarold CarllyleGet commission:500USDAries AleranderGet commission:4289USDHugh KathleenGet commission:930USDAdela DaltonGet commission:1210USDNellazeGet commission:0.10USDAbner AnneGet commission:3537USDTruda SinclairGet commission:580USDLillian ThomasGet commission:2036USDCuritis BradleyGet commission:4122USDHilda ThoreauGet commission:3796USDMartin JenningsGet commission:927USDTracyGet commission:1858USDIsabel LowellGet commission:398USDMichaelia HartGet commission:3388USDJoyce KelsenGet commission:3449USDAlvis TrumanGet commission:1636USDIda MosesGet commission:1306USDRenata SimonGet commission:2842USDBooth ChristGet commission:249USDBetsy AustinGet commission:2046USDDominic RobinsonGet commission:1604USDMartina SurreyGet commission:458USDJoshua LindbergGet commission:2201USDHeloise DonneGet commission:1654USDArlene WodehousGet commission:2308USDDebby AbeGet commission:1784USDTyler QuillerGet commission:3154USDXavier WallaceGet commission:1746USDGene AustenGet commission:1935USDEric EvansGet commission:517USDKent RobGet commission:4288USD
+    </span>
+</div>
+
+
+    
+        <video
+            id="homeBannerVideo"
+            class="hero-media"
+            autoplay
+            muted
+            loop
+            playsinline
+            webkit-playsinline
+            preload="metadata"
+            disablepictureinpicture
+            controlslist="nodownload noplaybackrate noremoteplayback"
+            aria-label="Home banner video"
+        >
+            <source src="https://files-support.com/static/la/fc/elva/reel.mp4">
+            Your browser does not support video playback.
+        </video>
+    
+
+
+
+<script>
+    (() => {
+        const bannerVideo = document.getElementById('homeBannerVideo');
+        if (!bannerVideo) return;
+
+        const startBannerVideo = () => {
+            bannerVideo.defaultMuted = true;
+            bannerVideo.muted = true;
+            bannerVideo.volume = 0;
+            bannerVideo.loop = true;
+            bannerVideo.controls = false;
+            bannerVideo.setAttribute('muted', '');
+            bannerVideo.setAttribute('playsinline', '');
+            bannerVideo.setAttribute('webkit-playsinline', '');
+
+            if (bannerVideo.paused) {
+                const playAttempt = bannerVideo.play();
+                if (playAttempt) playAttempt.catch(() => {});
+            }
+        };
+
+        startBannerVideo();
+        ['loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough'].forEach((eventName) => {
+            bannerVideo.addEventListener(eventName, startBannerVideo);
+        });
+        window.addEventListener('pageshow', startBannerVideo);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) startBannerVideo();
+        });
+        document.addEventListener('pointerdown', startBannerVideo, { once: true, capture: true });
+        document.addEventListener('touchstart', startBannerVideo, { once: true, capture: true, passive: true });
+    })();
+</script>
+
+
+<div class="menu-grid">
+    <div class="menu-item">
+        <a
+            href="javascript:void(0);"
+            class="menu-link"
+            onclick="openWithdrawPasswordModal('withdrawal.html')"
+        >
+            <div class="menu-icon">
+                <img
+                    src="https://res.cloudinary.com/sqz0dvgk/image/upload/v1788542252/withdrawal.png"
+                    alt="Withdrawal"
+                >
+            </div>
+
+            Withdrawal
+        </a>
+    </div>
+
+    <div class="menu-item">
+        <a href="Deposit.html" class="menu-link">
+        <div class="menu-icon">
+            <img
+                src="https://res.cloudinary.com/sqz0dvgk/image/upload/v1788542705/deposit.png"
+                alt="Deposit"
+            >
+        </div>
+
+        Deposit
+        </a>
+    </div>
+
+    <div class="menu-item">
+        <a href="customerservice.html" class="menu-link">
+            <div class="menu-icon">
+                <img
+                    src="https://res.cloudinary.com/sqz0dvgk/image/upload/v1788542929/customerservicecenter.png"
+                    alt="Customer Service"
+                >
+                <span class="service-notification-badge" data-service-notification-badge hidden></span>
+            </div>
+
+            Customer Service<br>
+            Center
+        </a>
+    </div>
+
+    <div class="menu-item">
+        <a href="transaction-notice.html" class="menu-link">
+            <div class="menu-icon">
+                <img
+                    src="https://res.cloudinary.com/sqz0dvgk/image/upload/v1788543064/transactionNotice.png"
+                    alt="Transactionnotice.html"
+                >
+            </div>
+
+            Transaction<br>
+            Notice
+        </a>
+    </div>
+
+    <div class="menu-item">
+        <a href="campaign.html" class="menu-link">
+            <div class="menu-icon">
+                <img
+                    src="https://res.cloudinary.com/sqz0dvgk/image/upload/v1788543188/campaign.png"
+                    alt="Campaign"
+                >
+            </div>
+
+            Campaign
+        </a>
+    </div>
+
+    <div class="menu-item">
+        <a href="Illustrate.html" class="menu-link">
+            <div class="menu-icon">
+                <img
+                    src="https://res.cloudinary.com/sqz0dvgk/image/upload/v1788543318/calendar-icon-green.png"
+                    alt="Illustrate"
+                >
+            </div>
+
+            Illustrate
+        </a>
+    </div>
+
+    <div class="menu-item">
+        <a href="FAQ.html" class="menu-link">
+            <div class="menu-icon">
+                <img
+                    src="https://res.cloudinary.com/sqz0dvgk/image/upload/v1788543699/FAQs.png"
+                    alt="FAQs"
+                >
+            </div>
+
+            FAQs
+        </a>
+    </div>
+
+    <div class="menu-item">
+        <a href="companyprofile.html" class="menu-link">
+            <div class="menu-icon">
+                <img
+                    src="https://res.cloudinary.com/sqz0dvgk/image/upload/v1788546094/companyprofile.png"
+                    alt="Company Profile"
+                >
+            </div>
+
+            Company Profile
+        </a>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stats-left">
+        <div class="stats-card">
+            <div class="stats-title">
+                Online Users
+            </div>
+
+            <div class="stats-value">
+                <span id="onlineUsersValue">389</span>
+            </div>
+
+            <div class="stats-sub">
+                + 29% From Last Month
+            </div>
+        </div>
+
+        <div class="stats-card">
+            <div class="stats-title">
+                Order Completion
+            </div>
+
+            <div class="stats-value">
+                <span id="orderCompletionValue">5316777</span>
+            </div>
+
+            <div class="stats-sub">
+                <span class="percent-tag">
+                    171% ↑
+                </span>
+            </div>
+
+            <svg
+                class="small-chart"
+                viewBox="0 0 120 50"
+                aria-hidden="true"
+            >
+                <path
+                    id="orderCompletionWaveFill"
+                    d="M0 32 C20 25, 35 42, 55 32 C75 20, 88 42, 120 32 L120 50 L0 50 Z"
+                    class="wave-shape"
+                    fill="#0da34e33"
+                />
+                <path
+                    d="M0 32 C20 25, 35 42, 55 32 C75 20, 88 42, 120 32"
+                    fill="none"
+                    id="orderCompletionWave"
+                    class="wave-shape"
+                    stroke="#0da34e"
+                    stroke-width="2"
+                >
+                    <animate
+                        attributeName="d"
+                        dur="5s"
+                        calcMode="spline"
+                        keyTimes="0;0.5;1"
+                        keySplines="0.42 0 0.58 1;0.42 0 0.58 1"
+                        repeatCount="indefinite"
+                        values="M0 32 C20 25, 35 42, 55 32 C75 20, 88 42, 120 32;M0 30 C20 40, 35 20, 55 34 C75 45, 92 20, 120 30;M0 32 C20 25, 35 42, 55 32 C75 20, 88 42, 120 32"
+                    />
+                </path>
+            </svg>
+        </div>
+    </div>
+
+    <div class="stats-card stats-tall">
+        <div class="stats-title">
+            Optimize Demand
+        </div>
+
+        <div class="stats-value">
+            <span id="optimizeDemandValue">456654</span>
+        </div>
+
+        <div class="stats-sub">
+            + 160% From Last Month
+        </div>
+
+        <svg
+            class="big-chart"
+            viewBox="0 0 120 95"
+            aria-hidden="true"
+        >
+            <path
+                d="M0 40 C18 85, 30 15, 48 55 C65 88, 95 55, 120 48 L120 95 L0 95 Z"
+                id="optimizeDemandWaveFill"
+                class="wave-shape"
+                fill="#0da34e33"
+            >
+                <animate
+                    attributeName="d"
+                    dur="5s"
+                    calcMode="spline"
+                    keyTimes="0;0.5;1"
+                    keySplines="0.42 0 0.58 1;0.42 0 0.58 1"
+                    repeatCount="indefinite"
+                    values="M0 40 C18 85, 30 15, 48 55 C65 88, 95 55, 120 48 L120 95 L0 95 Z;M0 48 C18 20, 32 75, 50 40 C68 12, 94 78, 120 35 L120 95 L0 95 Z;M0 40 C18 85, 30 15, 48 55 C65 88, 95 55, 120 48 L120 95 L0 95 Z"
+                />
+            </path>
+
+                <path
+                    d="M0 40 C18 85, 30 15, 48 55 C65 88, 95 55, 120 48"
+                    fill="none"
+                    id="optimizeDemandWave"
+                    class="wave-shape"
+                stroke="#0da34e"
+                stroke-width="2"
+            >
+                <animate
+                    attributeName="d"
+                    dur="5s"
+                    calcMode="spline"
+                    keyTimes="0;0.5;1"
+                    keySplines="0.42 0 0.58 1;0.42 0 0.58 1"
+                    repeatCount="indefinite"
+                    values="M0 40 C18 85, 30 15, 48 55 C65 88, 95 55, 120 48;M0 48 C18 20, 32 75, 50 40 C68 12, 94 78, 120 35;M0 40 C18 85, 30 15, 48 55 C65 88, 95 55, 120 48"
+                />
+            </path>
+        </svg>
+    </div>
+
+    <div class="stats-card stats-tall">
+        <div class="stats-title">
+            Order Quantity
+        </div>
+
+        <div class="stats-value">
+            <span id="orderQuantityValue">6867</span>
+        </div>
+
+        <div class="stats-sub">
+            <span class="percent-tag">
+                157% ↑
+            </span>
+        </div>
+
+        <svg
+            class="big-chart"
+            viewBox="0 0 120 95"
+            aria-hidden="true"
+        >
+            <path
+                d="M0 65 C18 68, 28 55, 38 25 C52 0, 64 50, 78 42 C94 32, 100 70, 120 55 L120 95 L0 95 Z"
+                id="orderQuantityWaveFill"
+                class="wave-shape"
+                fill="#0da34e33"
+            >
+                <animate
+                    attributeName="d"
+                    dur="5s"
+                    calcMode="spline"
+                    keyTimes="0;0.5;1"
+                    keySplines="0.42 0 0.58 1;0.42 0 0.58 1"
+                    repeatCount="indefinite"
+                    values="M0 65 C18 68, 28 55, 38 25 C52 0, 64 50, 78 42 C94 32, 100 70, 120 55 L120 95 L0 95 Z;M0 55 C18 35, 30 75, 42 48 C55 18, 68 70, 82 30 C98 10, 104 64, 120 45 L120 95 L0 95 Z;M0 65 C18 68, 28 55, 38 25 C52 0, 64 50, 78 42 C94 32, 100 70, 120 55 L120 95 L0 95 Z"
+                />
+            </path>
+
+                <path
+                    d="M0 65 C18 68, 28 55, 38 25 C52 0, 64 50, 78 42 C94 32, 100 70, 120 55"
+                    fill="none"
+                    id="orderQuantityWave"
+                    class="wave-shape"
+                stroke="#0da34e"
+                stroke-width="2"
+            >
+                <animate
+                    attributeName="d"
+                    dur="5s"
+                    calcMode="spline"
+                    keyTimes="0;0.5;1"
+                    keySplines="0.42 0 0.58 1;0.42 0 0.58 1"
+                    repeatCount="indefinite"
+                    values="M0 65 C18 68, 28 55, 38 25 C52 0, 64 50, 78 42 C94 32, 100 70, 120 55;M0 55 C18 35, 30 75, 42 48 C55 18, 68 70, 82 30 C98 10, 104 64, 120 45;M0 65 C18 68, 28 55, 38 25 C52 0, 64 50, 78 42 C94 32, 100 70, 120 55"
+                />
+            </path>
+        </svg>
+    </div>
+</div>
+
+<div class="vip-title">
+    VIP Levels
+</div>
+
+<a href="vip.html" class="vip-card">
+    <div class="vip-icon">
+        
+            <img
+                src="/media/vip_icons/vip-badge-navy.png"
+                alt="VIP"
+            >
+        
+    </div>
+
+    
+        VIP1
+    
+
+    <div class="vip-enter">
+        Enter ›
+    </div>
+</a>
+
+<script>
+(() => {
+    const values = {
+        online_users_value: document.getElementById('onlineUsersValue'),
+        order_completion_value: document.getElementById('orderCompletionValue'),
+        optimize_demand_value: document.getElementById('optimizeDemandValue'),
+        order_quantity_value: document.getElementById('orderQuantityValue'),
+    };
+
+    const formatMetric = (value) => {
+        const text = String(value ?? '').toLowerCase();
+        const number = Number.parseFloat(text.replace(/[^0-9.]/g, '')) * (text.includes('k') ? 1000 : 1);
+        if (!Number.isFinite(number)) return value;
+        if (number < 1000) return String(Math.round(number));
+        return `${(number / 1000).toFixed(3).replace(/\.?(0+)$/, '')}k`;
+    };
+
+    Object.values(values).forEach((element) => {
+        if (element) element.textContent = formatMetric(element.textContent);
+    });
+
+    const charts = {
+        online_users_value: null,
+        order_completion_value: [
+            document.getElementById('orderCompletionWaveFill'),
+            document.getElementById('orderCompletionWave'),
+        ],
+        optimize_demand_value: [
+            document.getElementById('optimizeDemandWaveFill'),
+            document.getElementById('optimizeDemandWave'),
+        ],
+        order_quantity_value: [
+            document.getElementById('orderQuantityWaveFill'),
+            document.getElementById('orderQuantityWave'),
+        ],
+    };
+
+    const animateChart = (elements, paths) => {
+        if (!elements || !paths) return;
+        elements.forEach((element) => {
+            if (!element) return;
+            element.querySelectorAll('animate').forEach((animation) => animation.remove());
+            const from = element.getAttribute('d');
+            const animation = document.createElementNS('http://www.w3.org/2000/svg', 'animate');
+            animation.setAttribute('attributeName', 'd');
+            animation.setAttribute('from', from);
+            animation.setAttribute('to', paths[element.id.endsWith('Fill') ? 'fill' : 'line']);
+            animation.setAttribute('dur', '900ms');
+            animation.setAttribute('fill', 'freeze');
+            element.appendChild(animation);
+            animation.beginElement();
+            window.setTimeout(() => {
+                element.setAttribute('d', paths[element.id.endsWith('Fill') ? 'fill' : 'line']);
+                animation.remove();
+            }, 950);
+        });
+    };
+
+    const connect = () => {
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const socket = new WebSocket(`${protocol}//${window.location.host}/ws/home-stats/`);
+
+        socket.onmessage = (event) => {
+            const stats = JSON.parse(event.data);
+            Object.entries(values).forEach(([key, element]) => {
+                if (element && stats[key] !== undefined) element.textContent = formatMetric(stats[key]);
+            });
+            Object.entries(charts).forEach(([key, elements]) => animateChart(elements, stats.charts?.[key]));
+        };
+
+        socket.onclose = () => window.setTimeout(connect, 3000);
+        socket.onerror = () => socket.close();
+    };
+
+    connect();
+})();
+</script>
+
+
+    </main>
+
+    <nav class="bottom-nav">
+
+        <a href="home.html"
+           class="nav-item active">
+
+            
+                <img src="https://res.cloudinary.com/sqz0dvgk/image/upload/v1788546581/home.png" class="nav-icon-img" alt="Home" decoding="async">
+            
+
+            Home
+        </a>
+
+        <a href="records.html"
+           class="nav-item ">
+
+            
+                <img src="https://res.cloudinary.com/dkwg2x7qd/image/upload/v1775243799/orecords.44d9036b_pjxc8m.png" class="nav-icon-img" alt="Records" decoding="async">
+            
+
+            Records
+        </a>
+
+        <a href="Order.html"
+           class="nav-item order-center ">
+
+            <div class="order-circle">
+                
+                    <img src="https://res.cloudinary.com/dkwg2x7qd/image/upload/v1775245492/ostarting.8b1ceecf_ko8hha.png" alt="Order" decoding="async">
+                
+            </div>
+
+            Order
+        </a>
+
+        <a href="Messages.html"
+           class="nav-item ">
+
+            <span class="nav-icon-wrap">
+                
+                    <img src="https://res.cloudinary.com/dkwg2x7qd/image/upload/v1775243799/omessages.7280e6e4_ht6fcx.png" class="nav-icon-img" alt="Messages" decoding="async">
+                
+
+                
+                    
+                
+            </span>
+
+            Messages
+        </a>
+
+        <a href="Settings.html"
+           class="nav-item ">
+
+            
+                <img src="https://res.cloudinary.com/dkwg2x7qd/image/upload/v1775243799/oprofile.e21aa036_bkgray.png" class="nav-icon-img" alt="Settings" decoding="async">
+            
+
+            Settings
+        </a>
+
+    </nav>
+
+</div>
+
+<div class="custom-alert" id="customAlertBox"></div>
+
+<button class="sound-toggle" id="soundToggle" type="button">
+    Enable sound
+</button>
+
+<style>
+
+.withdraw-modal-overlay{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.65);
+    z-index:9999;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+}
+
+.withdraw-modal-box{
+    width:310px;
+    background:white;
+    padding:28px 24px 26px;
+    position:relative;
+    border-radius:4px;
+}
+
+.withdraw-modal-close{
+    position:absolute;
+    top:10px;
+    right:14px;
+    background:none;
+    border:0;
+    font-size:28px;
+    cursor:pointer;
+    color:#000;
+}
+
+.withdraw-modal-title{
+    text-align:center;
+    font-size:16px;
+    font-weight:bold;
+    margin-bottom:18px;
+    color:#000;
+}
+
+.withdraw-modal-input{
+    width:100%;
+    height:48px;
+    border:1px solid #ddd;
+    outline:none;
+    padding:0 14px;
+    font-size:14px;
+    text-align:center;
+    margin-bottom:18px;
+}
+
+.withdraw-modal-input::placeholder{
+    color:#b8bdc6;
+}
+
+.withdraw-modal-confirm{
+    width:100%;
+    height:48px;
+    background:#0da34e;
+    color:white;
+    border:0;
+    border-radius:4px;
+    font-size:16px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+</style>
+
+
+<div class="withdraw-modal-overlay" id="withdrawPasswordModal">
+
+    <div class="withdraw-modal-box">
+
+        <button
+            type="button"
+            class="withdraw-modal-close"
+            onclick="closeWithdrawPasswordModal()"
+        >
+            ×
+        </button>
+
+        <div class="withdraw-modal-title">
+            Enter Transaction Password
+        </div>
+
+        <input
+            type="password"
+            id="withdrawTransactionPassword"
+            class="withdraw-modal-input"
+            placeholder="Enter Transaction Password"
+        >
+
+        <input type="hidden" name="csrfmiddlewaretoken" value="tGEyElDDySSvJgtWnabeEx88oiP6J3Jo44vmpl5aopLjp7IXfFYbkKCnvVHAqVaY">
+
+        <button
+            type="button"
+            class="withdraw-modal-confirm"
+            onclick="confirmWithdrawPassword()"
+        >
+            Confirm
+        </button>
+
+    </div>
+
+</div>
+
+
+<script>
+let passwordRedirectUrl = "";
+
+function openWithdrawPasswordModal(redirectUrl){
+    passwordRedirectUrl = redirectUrl;
+    document.getElementById('withdrawPasswordModal').style.display = 'flex';
+}
+
+function closeWithdrawPasswordModal(){
+    document.getElementById('withdrawPasswordModal').style.display = 'none';
+}
+
+function getCookie(name){
+    let cookieValue = null;
+
+    if(document.cookie && document.cookie !== ''){
+        const cookies = document.cookie.split(';');
+
+        for(let i = 0; i < cookies.length; i++){
+            const cookie = cookies[i].trim();
+
+            if(cookie.substring(0, name.length + 1) === (name + '=')){
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+
+    return cookieValue;
+}
+
+function confirmWithdrawPassword(){
+    const password = document.getElementById('withdrawTransactionPassword').value;
+    const confirmButton = document.querySelector('.withdraw-modal-confirm');
+
+    if(!password.trim()){
+        showAlert('Please enter transaction password.');
+        return;
+    }
+
+    if(!passwordRedirectUrl){
+        showAlert('Please open Withdrawal again and try once more.');
+        return;
+    }
+
+    confirmButton.disabled = true;
+    confirmButton.textContent = 'Checking...';
+
+    fetch("/api/verify-transaction-password", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ password })
+    })
+    .then(async response => {
+        const data = await response.json();
+
+        if(!response.ok){
+            throw new Error(data.message || 'The password check could not be completed.');
+        }
+
+        return data;
+    })
+    .then(data => {
+        if(data.status === "success"){
+            window.location.href = passwordRedirectUrl;
+        }else{
+            showAlert(data.message || "Incorrect transaction password.");
+        }
+    })
+    .catch(error => {
+        showAlert(error.message || 'The password check failed. Please try again.');
+    })
+    .finally(() => {
+        confirmButton.disabled = false;
+        confirmButton.textContent = 'Confirm';
+    });
+}
+</script>
+
+
+<script>
+function showAlert(message){
+    const alertBox = document.getElementById('customAlertBox');
+
+    if(!alertBox){
+        return;
+    }
+
+    alertBox.innerText = message;
+    alertBox.classList.add('show');
+
+    setTimeout(() => {
+        alertBox.classList.remove('show');
+    }, 2200);
+}
+
+// Keep the unread notification badge current while the user stays on a page.
+(() => {
+    const messagesLink = document.querySelector('.bottom-nav a[href$="Messages.html"]');
+    const badgeHost = messagesLink?.querySelector('.nav-icon-wrap');
+    const endpoint = 'Messages.html unread-count/';
+    let previousUnreadCount = null;
+    let notificationAudioContext = null;
+    const soundToggle = document.getElementById('soundToggle');
+
+    if (!badgeHost) return;
+
+    const prepareNotificationSound = () => {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return Promise.resolve();
+        notificationAudioContext ||= new AudioContext();
+        if (notificationAudioContext.state === 'suspended') {
+            return notificationAudioContext.resume().catch(() => {});
+        }
+        return Promise.resolve();
+    };
+
+    const playNotificationSound = () => {
+        if (!notificationAudioContext) {
+            prepareNotificationSound();
+            return;
+        }
+        if (notificationAudioContext.state === 'suspended') {
+            prepareNotificationSound().then(playNotificationSound);
+            return;
+        }
+        if (notificationAudioContext.state !== 'running') return;
+        const oscillator = notificationAudioContext.createOscillator();
+        const gain = notificationAudioContext.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(880, notificationAudioContext.currentTime);
+        oscillator.frequency.exponentialRampToValueAtTime(660, notificationAudioContext.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.0001, notificationAudioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.12, notificationAudioContext.currentTime + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, notificationAudioContext.currentTime + 0.18);
+        oscillator.connect(gain);
+        gain.connect(notificationAudioContext.destination);
+        oscillator.start();
+        oscillator.stop(notificationAudioContext.currentTime + 0.2);
+    };
+
+    window.playNotificationSound = playNotificationSound;
+
+    const enableSound = () => {
+        prepareNotificationSound().then(() => {
+            if (notificationAudioContext?.state !== 'running') return;
+            localStorage.setItem('userNotificationSoundEnabled', 'true');
+            soundToggle?.setAttribute('hidden', 'hidden');
+            playNotificationSound();
+        });
+    };
+
+    if (localStorage.getItem('userNotificationSoundEnabled') === 'true') {
+        soundToggle?.setAttribute('hidden', 'hidden');
+    }
+    soundToggle?.addEventListener('click', enableSound);
+
+    ['pointerdown', 'touchstart', 'keydown'].forEach((eventName) => {
+        window.addEventListener(eventName, prepareNotificationSound, { once: true, passive: true });
+    });
+
+    const updateBadge = () => {
+        badgeHost?.querySelector('[data-notification-badge]')?.remove();
+    };
+
+    const updateServiceBadge = (count) => {
+        const serviceBadge = document.querySelector('[data-service-notification-badge]');
+        if (!serviceBadge) return;
+        serviceBadge.textContent = count > 99 ? '99+' : count;
+        serviceBadge.hidden = !count;
+    };
+
+    const refreshUnreadCount = () => {
+        fetch(endpoint, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, cache: 'no-store' })
+            .then((response) => response.ok ? response.json() : null)
+            .then((data) => {
+                if (!data) return;
+                if (previousUnreadCount !== null && data.count > previousUnreadCount) {
+                    playNotificationSound();
+                }
+                previousUnreadCount = data.count;
+                updateBadge(data.count);
+            })
+            .catch(() => {});
+    };
+
+    let previousSupportUnreadCount = null;
+
+    const refreshSupportUnread = () => {
+        fetch('/api/workbench/support/unread', {
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+            .then((response) => response.ok ? response.json() : null)
+            .then((data) => {
+                if (!data || data.status !== 'success') return;
+                const count = Number(data.count) || 0;
+
+                if (previousSupportUnreadCount !== null && count > previousSupportUnreadCount) {
+                    playNotificationSound();
+                }
+
+                previousSupportUnreadCount = count;
+                updateServiceBadge(count);
+            })
+            .catch(() => {});
+    };
+
+    refreshUnreadCount();
+    refreshSupportUnread();
+    window.setInterval(refreshUnreadCount, 3000);
+    window.setInterval(refreshSupportUnread, 3000);
+})();
+
+// Keep staff online status accurate while the user is actively viewing a page.
+(() => {
+    const presenceUrl = "presence/ping/";
+    const pingPresence = () => {
+        if (document.visibilityState !== 'visible') return;
+        fetch(presenceUrl, {
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        }).catch(() => {});
+    };
+
+    pingPresence();
+    window.setInterval(pingPresence, 15000);
+    document.addEventListener('visibilitychange', pingPresence);
+})();
+
+// Warm the browser cache for the other primary pages after the current page
+// is interactive. Navigation remains normal and still works without JS.
+(() => {
+    const activeUrl = window.location.href;
+    const navUrls = [...document.querySelectorAll('.bottom-nav .nav-item')]
+        .map((link) => link.href)
+        .filter((url) => url && url !== activeUrl);
+
+    const prefetchPrimaryPages = () => {
+        navUrls.forEach((url) => {
+            const hint = document.createElement('link');
+            hint.rel = 'prefetch';
+            hint.href = url;
+            hint.as = 'document';
+            document.head.appendChild(hint);
+        });
+    };
+
+    if ('requestIdleCallback' in window) {
+        window.requestIdleCallback(prefetchPrimaryPages, { timeout: 2500 });
+    } else {
+        window.setTimeout(prefetchPrimaryPages, 1200);
+    }
+})();
+</script>
+
+
+
+<style>
+    .page-loading-overlay{
+        position:fixed;
+        inset:0;
+        z-index:100000;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        background:transparent;
+        opacity:0;
+        visibility:hidden;
+        pointer-events:none;
+        transition:opacity .15s ease, visibility .15s ease;
+    }
+
+    .page-loading-overlay.is-active{
+        opacity:1;
+        visibility:visible;
+    }
+
+    .page-loading-spinner{
+        width:44px;
+        height:44px;
+        border:4px solid #d1d5db;
+        border-top-color:#6b7280;
+        border-radius:50%;
+        animation:page-loading-spin .7s linear infinite;
+    }
+
+    @keyframes page-loading-spin{
+        to{transform:rotate(360deg)}
+    }
+
+    @media (prefers-reduced-motion:reduce){
+        .page-loading-overlay{transition:none}
+        .page-loading-spinner{animation-duration:1.4s}
+    }
+</style>
+
+<div id="pageLoadingOverlay"
+     class="page-loading-overlay"
+     role="status"
+     aria-label="Loading page"
+     aria-hidden="true">
+    <span class="page-loading-spinner" aria-hidden="true"></span>
+</div>
+
+<script>
+(() => {
+    const overlay = document.getElementById('pageLoadingOverlay');
+
+    if (!overlay) {
+        return;
+    }
+
+    const showLoader = () => {
+        overlay.classList.add('is-active');
+        overlay.setAttribute('aria-hidden', 'false');
+    };
+
+    const hideLoader = () => {
+        overlay.classList.remove('is-active');
+        overlay.setAttribute('aria-hidden', 'true');
+    };
+
+    window.addEventListener('pageshow', hideLoader);
+    window.addEventListener('load', hideLoader);
+    document.addEventListener('DOMContentLoaded', hideLoader);
+    window.setTimeout(hideLoader, 1500);
+    window.addEventListener('beforeunload', showLoader);
+
+    document.addEventListener('click', (event) => {
+        const link = event.target.closest('a[href]');
+
+        if (!link || event.defaultPrevented || event.button !== 0 ||
+            event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+            link.target === '_blank' || link.hasAttribute('download') ||
+            link.dataset.noPageLoader !== undefined ||
+            link.getAttribute('href') === '#') {
+            return;
+        }
+
+        const destination = new URL(link.href, window.location.href);
+        const isSameDocument = destination.pathname === window.location.pathname &&
+            destination.search === window.location.search && destination.hash;
+
+        if (destination.origin === window.location.origin && !isSameDocument) {
+            showLoader();
+        }
+    });
+
+    document.addEventListener('submit', (event) => {
+        if (!event.defaultPrevented && event.target.dataset.noPageLoader === undefined) {
+            showLoader();
+        }
+    });
+})();
+</script>
+
+
+
+
+<div class="campaign-modal" id="registrationBonusModal" hidden>
+    <div class="campaign-modal-card">
+        <button type="button" class="campaign-modal-close" data-close-campaign aria-label="Close">&times;</button>
+        
+            <img src="/media/campaign_popups/photo_2026-09-05_06-22-25.jpg" alt="Registration bonus">
+        
+    </div>
+</div>
+
+<div class="campaign-modal" id="campaignAnnouncementModal" hidden>
+    <div class="campaign-modal-card">
+        <button type="button" class="campaign-modal-close" data-close-campaign aria-label="Close">&times;</button>
+        
+        
+    </div>
+</div>
+
+<script>
+(() => {
+    const bonusModal = document.getElementById('registrationBonusModal');
+    const campaignModal = document.getElementById('campaignAnnouncementModal');
+    const showCampaign = () => {
+        if (campaignModal && campaignModal.querySelector('img')) campaignModal.hidden = false;
+    };
+    const closeModal = (modal, next) => {
+        if (!modal) return;
+        modal.hidden = true;
+        if (next) next();
+    };
+
+    document.querySelectorAll('[data-close-campaign]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const modal = button.closest('.campaign-modal');
+            closeModal(modal, modal === bonusModal ? showCampaign : null);
+        });
+    });
+
+    
+        showCampaign();
+    
+})();
+</script>
+
+
+
+<script>
+document.querySelectorAll('[data-wallet-tabs]').forEach((tabs) => {
+    const card = tabs.closest('.wallet-card');
+    if (!card) return;
+    const buttons = tabs.querySelectorAll('[data-wallet-tab]');
+    const panels = card.querySelectorAll('[data-wallet-panel]');
+    buttons.forEach((button) => {
+        button.addEventListener('click', () => {
+            const selected = button.dataset.walletTab;
+            buttons.forEach((item) => item.classList.toggle('active', item === button));
+            panels.forEach((panel) => {
+                panel.hidden = panel.dataset.walletPanel !== selected;
+            });
+        });
+    });
+});
+</script>
+
+
+<script>
+(() => {
+    let heartbeatTimer = null;
+
+    async function sendWorkbenchHeartbeat() {
+        if (document.hidden) return;
+
+        try {
+            await fetch("/api/workbench/heartbeat", {
+                method: "POST",
+                credentials: "same-origin"
+            });
+        } catch (error) {
+            console.error("Workbench heartbeat failed:", error);
+        }
+    }
+
+    function startHeartbeat() {
+        if (heartbeatTimer) return;
+
+        sendWorkbenchHeartbeat();
+        heartbeatTimer = setInterval(sendWorkbenchHeartbeat, 20000);
+    }
+
+    function stopHeartbeat() {
+        if (heartbeatTimer) {
+            clearInterval(heartbeatTimer);
+            heartbeatTimer = null;
+        }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+            stopHeartbeat();
+        } else {
+            startHeartbeat();
+        }
+    });
+
+    window.addEventListener("pagehide", stopHeartbeat);
+
+    startHeartbeat();
+})();
+</script>
+
+</body>
+</html>

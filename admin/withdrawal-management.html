@@ -1,0 +1,870 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Withdrawal Management</title>
+
+    <style>
+        *{box-sizing:border-box}
+
+        body{
+            margin:0;
+            font-family:Arial, sans-serif;
+            background:#121212;
+            color:#e5e7eb;
+            font-size:13px;
+            overflow:hidden;
+        }
+
+        .layout{
+            display:flex;
+            height:100vh;
+        }
+
+        .sidebar{
+            width:248px;
+            background:#181818;
+            border-right:1px solid #333;
+            padding:20px 12px;
+            flex-shrink:0;
+            overflow-y:auto;
+        }
+
+        .logo{
+            padding:0 10px 20px;
+            font-family:Georgia, "Times New Roman", serif;
+            font-size:18px;
+            font-weight:bold;
+            line-height:1.5;
+            color:white;
+        }
+
+        .nav{
+            display:flex;
+            flex-direction:column;
+            gap:5px;
+        }
+
+        .nav a,
+        .dropdown-btn{
+            display:flex;
+            align-items:center;
+            width:100%;
+            min-height:43px;
+            padding:10px 13px;
+            color:#d1d5db;
+            text-decoration:none;
+            border:1px solid transparent;
+            border-radius:8px;
+            background:none;
+            text-align:left;
+            cursor:pointer;
+            font-size:13px;
+            font-family:inherit;
+            line-height:1.3;
+            transition:background-color .18s ease, color .18s ease, border-color .18s ease;
+        }
+
+        .nav a:hover,
+        .dropdown-btn:hover{
+            background:#242424;
+            color:white;
+            border-color:#353535;
+        }
+
+        .nav a.active{
+            background:linear-gradient(135deg,#0d6efd,#2563eb);
+            color:white;
+            border-color:#3b82f6;
+            box-shadow:0 5px 14px rgba(13,110,253,.22);
+        }
+
+        .dropdown-btn{
+            justify-content:space-between;
+        }
+
+        .dropdown.open > .dropdown-btn,
+        .dropdown-btn.section-active{
+            color:#fff;
+            background:#222;
+            border-color:#343434;
+        }
+
+        .dropdown-btn:focus-visible,
+        .nav a:focus-visible{
+            outline:2px solid #60a5fa;
+            outline-offset:2px;
+        }
+
+        .nav-notification-badge{
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            min-width:20px;
+            height:20px;
+            margin-left:auto;
+            padding:0 6px;
+            border-radius:999px;
+            background:#dc2626;
+            color:#fff;
+            font-size:11px;
+            font-weight:bold;
+            line-height:1;
+        }
+
+        .nav-notification-badge[hidden]{
+            display:none;
+        }
+
+        .dropdown-menu{
+            display:none;
+            margin:5px 0 2px 13px;
+            padding:4px 0 4px 11px;
+            border-left:1px solid #3a3a3a;
+        }
+
+        .dropdown.open .dropdown-menu{
+            display:block;
+        }
+
+        .dropdown-menu a{
+            position:relative;
+            min-height:39px;
+            padding:9px 12px 9px 21px;
+            border-radius:7px;
+            font-size:13px;
+        }
+
+        .dropdown-menu a::before{
+            position:absolute;
+            left:7px;
+            top:50%;
+            width:5px;
+            height:5px;
+            content:"";
+            background:#6b7280;
+            border-radius:50%;
+            transform:translateY(-50%);
+        }
+
+        .dropdown-menu a:hover::before,
+        .dropdown-menu a.active::before{
+            background:#fff;
+        }
+
+        .arrow{
+            width:8px;
+            height:8px;
+            margin:0 4px 4px 14px;
+            flex:0 0 8px;
+            border-right:1.5px solid currentColor;
+            border-bottom:1.5px solid currentColor;
+            transform:rotate(45deg);
+            transition:transform .2s ease, margin .2s ease;
+        }
+
+        .dropdown.open .arrow{
+            margin-top:5px;
+            margin-bottom:0;
+            transform:rotate(225deg);
+        }
+
+        .main{
+            flex:1;
+            min-width:0;
+            display:flex;
+            flex-direction:column;
+            background:#111;
+        }
+
+        .topbar{
+            height:54px;
+            background:#151515;
+            border-bottom:1px solid #333;
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            padding:0 16px;
+            flex-shrink:0;
+        }
+
+        .breadcrumb{
+            color:#9ca3af;
+        }
+
+        .breadcrumb b{
+            color:white;
+        }
+
+        .top-actions button{
+            background:#111827;
+            color:white;
+            border:1px solid #4b5563;
+            padding:8px 18px;
+            border-radius:3px;
+            margin-left:8px;
+            cursor:pointer;
+        }
+
+        .top-actions .logout-btn{
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            background:#dc2626;
+            color:white;
+            border:1px solid #ef4444;
+            padding:8px 18px;
+            border-radius:3px;
+            margin-left:8px;
+            cursor:pointer;
+            text-decoration:none;
+            transition:.2s;
+        }
+
+        .top-actions .logout-btn:hover{
+            background:#ef4444;
+        }
+
+        .content{
+            flex:1;
+            min-height:0;
+            padding:14px;
+            overflow:auto;
+        }
+
+        .staff-message{
+            position:fixed;
+            top:138px;
+            left:50%;
+            transform:translateX(-50%);
+            z-index:10000;
+            min-width:280px;
+            max-width:min(520px, calc(100vw - 32px));
+            padding:14px 24px;
+            border-radius:6px;
+            background:#3f3f3f;
+            color:#fff;
+            font-weight:bold;
+            text-align:center;
+            box-shadow:0 8px 22px rgba(0,0,0,.35);
+            animation:staffToastIn .2s ease-out;
+        }
+
+        @keyframes staffToastIn{
+            from{opacity:0;transform:translate(-50%, -8px)}
+            to{opacity:1;transform:translate(-50%, 0)}
+        }
+
+        .panel{
+            background:#181818;
+            border:1px solid #333;
+            border-radius:4px;
+            padding:16px;
+        }
+
+        .tab{
+            background:#0d6efd;
+            color:white;
+            padding:12px 18px;
+            display:inline-block;
+            margin-bottom:12px;
+            border-radius:2px;
+        }
+
+        
+    .panel{
+        background:#111;
+        border:1px solid #2a2a2a;
+        padding:16px;
+    }
+
+    .table-scroll{
+        width:100%;
+        overflow:auto;
+        border:1px solid #333;
+        background:#111;
+    }
+
+    table{
+        width:100%;
+        border-collapse:collapse;
+        font-size:13px;
+    }
+
+    th{
+        background:#171717;
+        color:#9ca3af;
+        padding:13px 12px;
+        text-align:center;
+        border:1px solid #333;
+        white-space:nowrap;
+    }
+
+    td{
+        padding:13px 12px;
+        border:1px solid #333;
+        color:#e5e7eb;
+        white-space:nowrap;
+        background:#151515;
+        text-align:center;
+    }
+
+    tr:nth-child(even) td{
+        background:#181818;
+    }
+
+    tr:hover td{
+        background:#242424;
+    }
+
+    .status{
+        padding:4px 10px;
+        border-radius:20px;
+        font-size:12px;
+        font-weight:bold;
+    }
+
+    .pending{
+        background:#78350f;
+        color:#fdba74;
+    }
+
+    .approved{
+        background:#14532d;
+        color:#86efac;
+    }
+
+    .rejected{
+        background:#7f1d1d;
+        color:#fca5a5;
+    }
+
+    .approve-btn{
+        background:#16a34a;
+        color:white;
+        border:0;
+        padding:7px 12px;
+        border-radius:3px;
+        cursor:pointer;
+        margin-right:6px;
+    }
+
+    .reject-btn{
+        background:#ef4444;
+        color:white;
+        border:0;
+        padding:7px 12px;
+        border-radius:3px;
+        cursor:pointer;
+    }
+
+    .reject-input{
+        background:#111;
+        border:1px solid #444;
+        color:white;
+        padding:7px 10px;
+        outline:none;
+        width:170px;
+        margin-right:6px;
+    }
+
+    .visibility-status{
+        display:inline-block;
+        padding:4px 8px;
+        border-radius:3px;
+        font-size:12px;
+        font-weight:bold;
+    }
+
+    .visibility-status.visible{background:#14532d;color:#86efac;}
+    .visibility-status.hidden{background:#3b1111;color:#fca5a5;}
+
+    .visibility-btn{
+        border:0;
+        padding:7px 10px;
+        border-radius:3px;
+        color:#fff;
+        cursor:pointer;
+        font-weight:bold;
+    }
+
+    .visibility-btn.hide{background:#f59e0b;}
+    .visibility-btn.unhide{background:#16a34a;}
+
+    .withdrawal-search{
+        display:flex;
+        gap:10px;
+        align-items:center;
+        margin-bottom:16px;
+    }
+
+    .withdrawal-search input{
+        width:min(440px, 100%);
+        padding:10px 12px;
+        border:1px solid #444;
+        border-radius:4px;
+        background:#171717;
+        color:#fff;
+        outline:none;
+    }
+
+    .withdrawal-search input[type="date"]{
+        width:150px;
+    }
+
+    .withdrawal-search input:focus{
+        border-color:#0d6efd;
+    }
+
+    .withdrawal-search button,
+    .withdrawal-search a{
+        padding:10px 16px;
+        border:0;
+        border-radius:4px;
+        color:#fff;
+        text-decoration:none;
+        cursor:pointer;
+        font-size:13px;
+    }
+
+    .withdrawal-search button{background:#0d6efd;}
+    .withdrawal-search a{background:#4b5563;}
+</style>
+
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            Pushwoosh<br>
+            management system
+        </div>
+
+        <div class="nav">
+
+            <a href="staff-usdc.html">USDC Collections</a>
+            <a href="staff.html"
+               class="">
+                Home page
+            </a>
+
+            <a href="user-management.html"
+               class="">
+                Member management
+            </a>
+
+            <a href="vip-levels.html"
+               class="">
+                VIP Level Management
+            </a>
+
+            <div class="dropdown" id="transactionDropdown">
+
+                <button type="button"
+                        class="dropdown-btn section-active"
+                        aria-expanded="false"
+                        aria-controls="transactionMenu"
+                        onclick="toggleDropdown('transactionDropdown')">
+                    <span>Transaction management</span>
+                    <span class="arrow" aria-hidden="true"></span>
+                </button>
+
+                <div class="dropdown-menu" id="transactionMenu">
+
+                    <a href="withdrawal-management.html"
+                       class="active">
+                        Withdrawal management
+                        <span class="nav-notification-badge"
+                              data-staff-withdrawal-badge
+                              >
+                            6
+                        </span>
+                    </a>
+
+                    <a href="deposit-management.html"
+                       class="">
+                        Deposit management
+                    </a>
+
+                    <a href="order-management.html"
+                       class="">
+                        Order management
+                    </a>
+
+                </div>
+
+            </div>
+
+            <div class="dropdown" id="productDropdown">
+
+                <button type="button"
+                        class="dropdown-btn "
+                        aria-expanded="false"
+                        aria-controls="productMenu"
+                        onclick="toggleDropdown('productDropdown')">
+                    <span>Product management</span>
+                    <span class="arrow" aria-hidden="true"></span>
+                </button>
+
+                <div class="dropdown-menu" id="productMenu">
+                    <a href="product-list.html"
+                       class="">
+                        Product list
+                    </a>
+
+                    <a href="product-evaluation.html"
+                       class="">
+                        Product evaluation
+                    </a>
+                </div>
+
+            </div>
+            <a
+                href="staff.html"
+                class=""
+            >
+                User Home Page Editor
+            </a>
+            <a href="customerservice-management.html"
+               class="">
+                Customer Service Management
+                <span class="nav-notification-badge"
+                      data-staff-unread-badge
+                      hidden>
+                    0
+                </span>
+            </a>
+
+        </div>
+
+    </aside>
+
+    <main class="main">
+
+        <div class="topbar">
+            <div class="breadcrumb">
+                <b>Transaction management</b>
+                &nbsp;/&nbsp;
+                Withdrawal management
+            </div>
+
+            <div class="top-actions">
+                <button>Reset</button>
+                <button>Loan</button>
+                <button>Withdraw</button>
+                <button>Order</button>
+                <a href="/admin-logout.html" class="logout-btn">
+                    Logout
+                </a>
+
+            </div>
+        </div>
+
+        <div class="content">
+            
+            
+
+<div class="panel">
+
+    <form method="GET" class="withdrawal-search">
+        <input type="search"
+               name="keyword"
+               value=""
+               placeholder="Search withdrawal ID, user, phone, or wallet..."
+               aria-label="Search withdrawal ID, user, phone number, or wallet address">
+        <label for="withdrawal-start-date">Withdrawal time:</label>
+        <input id="withdrawal-start-date"
+               type="date"
+               name="start_date"
+               value=""
+               aria-label="Start withdrawal date">
+        <span>To</span>
+        <input type="date"
+               name="end_date"
+               value=""
+               aria-label="End withdrawal date">
+        <button type="submit">Search</button>
+        
+    </form>
+
+    <div class="table-scroll">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>User</th>
+                    <th>Phone</th>
+                    <th>Amount</th>
+                    <th>Wallet Address</th>
+                    <th>Status</th>
+                    <th>Remark</th>
+                    <th>Created At</th>
+                    <th>Handled At</th>
+                    <th>Visibility</th>
+                    <th>Operate</th>
+                </tr>
+            </thead>
+
+            <tbody id="withdrawalTableBody">
+                <tr><td colspan="11">Loading withdrawal requests...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</div>
+</main>
+</div>
+
+<div id="withdrawalAdminToast" class="staff-message" hidden></div>
+
+<script>
+function toggleDropdown(dropdownId){
+    const dropdown = document.getElementById(dropdownId);
+    if(!dropdown) return;
+
+    const isOpen = !dropdown.classList.contains('open');
+    dropdown.classList.toggle('open', isOpen);
+
+    const button = dropdown.querySelector('.dropdown-btn');
+    if(button) button.setAttribute('aria-expanded', String(isOpen));
+
+    try {
+        localStorage.setItem(dropdownId + 'Open', String(isOpen));
+    } catch(error) {}
+}
+
+document.querySelectorAll('.dropdown').forEach(dropdown => {
+    let shouldOpen = dropdown.querySelector('.dropdown-menu a.active') !== null;
+
+    try {
+        shouldOpen = shouldOpen ||
+            localStorage.getItem(dropdown.id + 'Open') === 'true';
+    } catch(error) {}
+
+    dropdown.classList.toggle('open', shouldOpen);
+
+    const button = dropdown.querySelector('.dropdown-btn');
+    if(button) button.setAttribute('aria-expanded', String(shouldOpen));
+});
+
+(() => {
+    const tbody = document.getElementById('withdrawalTableBody');
+    const searchForm = document.querySelector('.withdrawal-search');
+    const keywordInput = searchForm.querySelector('input[name="keyword"]');
+    const startInput = searchForm.querySelector('input[name="start_date"]');
+    const endInput = searchForm.querySelector('input[name="end_date"]');
+    const badge = document.querySelector('[data-staff-withdrawal-badge]');
+    const toast = document.getElementById('withdrawalAdminToast');
+
+    let allWithdrawals = [];
+
+    function showToast(message, isError = false){
+        toast.textContent = message;
+        toast.style.background = isError ? '#991b1b' : '#166534';
+        toast.hidden = false;
+
+        clearTimeout(showToast.timer);
+        showToast.timer = setTimeout(() => {
+            toast.hidden = true;
+        }, 3000);
+    }
+
+    function escapeDate(value){
+        if(!value) return '—';
+
+        const date = new Date(String(value).replace(' ', 'T') + 'Z');
+        if(Number.isNaN(date.getTime())) return String(value);
+
+        return date.toLocaleString();
+    }
+
+    function makeCell(value){
+        const td = document.createElement('td');
+        td.textContent = value === null || value === undefined || value === ''
+            ? '—'
+            : String(value);
+        return td;
+    }
+
+    function updatePendingBadge(){
+        const count = allWithdrawals.filter(row => row.status === 'Pending').length;
+
+        if(badge){
+            badge.textContent = count > 99 ? '99+' : String(count);
+            badge.hidden = count === 0;
+        }
+    }
+
+    function renderRows(){
+        const keyword = keywordInput.value.trim().toLowerCase();
+        const startDate = startInput.value;
+        const endDate = endInput.value;
+
+        const rows = allWithdrawals.filter(row => {
+            const searchable = [
+                row.id, row.username, row.phone, row.wallet_address
+            ].join(' ').toLowerCase();
+
+            const date = String(row.created_at || '').slice(0, 10);
+
+            return (!keyword || searchable.includes(keyword)) &&
+                (!startDate || date >= startDate) &&
+                (!endDate || date <= endDate);
+        });
+
+        tbody.replaceChildren();
+
+        if(rows.length === 0){
+            const tr = document.createElement('tr');
+            const td = makeCell('No withdrawal requests found.');
+            td.colSpan = 11;
+            tr.appendChild(td);
+            tbody.appendChild(tr);
+            return;
+        }
+
+        rows.forEach(row => {
+            const tr = document.createElement('tr');
+
+            tr.appendChild(makeCell(row.id));
+            tr.appendChild(makeCell(row.username));
+            tr.appendChild(makeCell(row.phone));
+            tr.appendChild(makeCell('$' + Number(row.amount).toFixed(2)));
+            tr.appendChild(makeCell(row.wallet_address));
+
+            const statusCell = document.createElement('td');
+            const status = document.createElement('span');
+            status.className = 'status ' + (
+                row.status === 'Success' ? 'approved' :
+                row.status === 'Rejected' ? 'rejected' : 'pending'
+            );
+            status.textContent = row.status || 'Pending';
+            statusCell.appendChild(status);
+            tr.appendChild(statusCell);
+
+            tr.appendChild(makeCell(row.remark));
+            tr.appendChild(makeCell(escapeDate(row.created_at)));
+            tr.appendChild(makeCell(escapeDate(row.handled_at)));
+            tr.appendChild(makeCell('—'));
+
+            const actionCell = document.createElement('td');
+
+            if(row.status === 'Pending'){
+                const approveButton = document.createElement('button');
+                approveButton.type = 'button';
+                approveButton.className = 'approve-btn';
+                approveButton.textContent = 'Approve';
+                approveButton.addEventListener('click', () => handleRequest(row.id, 'approve', approveButton));
+
+                const rejectButton = document.createElement('button');
+                rejectButton.type = 'button';
+                rejectButton.className = 'reject-btn';
+                rejectButton.textContent = 'Reject';
+                rejectButton.addEventListener('click', () => handleRequest(row.id, 'reject', rejectButton));
+
+                actionCell.append(approveButton, rejectButton);
+            } else {
+                actionCell.textContent = 'Already handled';
+            }
+
+            tr.appendChild(actionCell);
+            tbody.appendChild(tr);
+        });
+    }
+
+    async function loadWithdrawals(){
+        tbody.innerHTML = '<tr><td colspan="11">Loading withdrawal requests...</td></tr>';
+
+        try {
+            const response = await fetch('/api/admin/withdrawals', {
+                method: 'GET',
+                credentials: 'same-origin',
+                cache: 'no-store'
+            });
+
+            const data = await response.json();
+
+            if(!response.ok || data.status !== 'success'){
+                throw new Error(data.message || 'Could not load withdrawal requests. Please check Admin login.');
+            }
+
+            allWithdrawals = Array.isArray(data.withdrawals) ? data.withdrawals : [];
+            updatePendingBadge();
+            renderRows();
+        } catch(error) {
+            tbody.replaceChildren();
+            const tr = document.createElement('tr');
+            const td = makeCell(error.message || 'Could not load withdrawal requests.');
+            td.colSpan = 11;
+            tr.appendChild(td);
+            tbody.appendChild(tr);
+        }
+    }
+
+    async function handleRequest(id, action, button){
+        let remark = '';
+
+        if(action === 'approve'){
+            if(!confirm('Approve this withdrawal request? The amount will remain deducted from the user balance.')){
+                return;
+            }
+        } else {
+            remark = prompt('Enter rejection reason (optional):');
+            if(remark === null) return;
+        }
+
+        const actionButtons = button.closest('tr').querySelectorAll('button');
+        actionButtons.forEach(item => item.disabled = true);
+
+        try {
+            const response = await fetch(
+                '/api/admin/withdrawals/' + encodeURIComponent(id) + '/' + action,
+                {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(action === 'reject' ? {remark} : {})
+                }
+            );
+
+            const data = await response.json();
+
+            if(!response.ok || data.status !== 'success'){
+                throw new Error(data.message || 'Could not update withdrawal request.');
+            }
+
+            showToast(
+                action === 'approve'
+                    ? 'Withdrawal approved successfully.'
+                    : 'Withdrawal rejected. The amount has been refunded.'
+            );
+
+            await loadWithdrawals();
+        } catch(error) {
+            actionButtons.forEach(item => item.disabled = false);
+            showToast(error.message || 'Request failed.', true);
+        }
+    }
+
+    searchForm.addEventListener('submit', event => {
+        event.preventDefault();
+        renderRows();
+    });
+
+    keywordInput.addEventListener('input', renderRows);
+    startInput.addEventListener('change', renderRows);
+    endInput.addEventListener('change', renderRows);
+
+    loadWithdrawals();
+})();
+</script>
+
+</body>
+</html>

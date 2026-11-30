@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Successive Order Assignment</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#121212;color:#e5e7eb;font-family:Arial,sans-serif}
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:248px;background:#181818;border-right:1px solid #333;padding:22px 15px;overflow-y:auto}
+.logo{font-size:18px;font-weight:bold;padding:10px 12px 25px;color:#fff}
+.nav-title{font-size:11px;color:#888;padding:14px 12px 7px;text-transform:uppercase}
+.sidebar a{display:block;padding:12px;color:#ccc;text-decoration:none;border-radius:4px;font-size:14px}
+.sidebar a:hover,.sidebar a.active{background:#292929;color:#fff}
+.main{margin-left:248px;min-height:100vh}
+.topbar{height:54px;background:#181818;border-bottom:1px solid #333;display:flex;align-items:center;justify-content:space-between;padding:0 24px}
+.breadcrumb{font-size:13px;color:#aaa}
+.logout{background:#b83232;color:white;text-decoration:none;padding:8px 13px;border-radius:4px;font-size:13px}
+.content{padding:25px;max-width:1250px;margin:auto}
+h1{font-size:23px;margin:0 0 7px}
+.subtitle{font-size:13px;color:#999;margin-bottom:22px}
+.panel{background:#181818;border:1px solid #333;border-radius:5px;padding:19px;margin-bottom:20px}
+.panel h2{font-size:16px;margin:0 0 17px}
+.user-info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.info-item{background:#222;border:1px solid #333;border-radius:4px;padding:14px}
+.info-label{font-size:12px;color:#999;margin-bottom:8px}
+.info-value{font-size:18px;font-weight:bold;overflow-wrap:anywhere}
+.form-grid{display:grid;grid-template-columns:1fr 2fr auto;gap:13px;align-items:end}
+label{display:block;font-size:13px;color:#bbb;margin-bottom:8px}
+input,select{width:100%;height:40px;background:#101010;color:#eee;border:1px solid #444;border-radius:4px;padding:0 10px;outline:none}
+input:focus,select:focus{border-color:#888}
+button{border:0;border-radius:4px;padding:11px 17px;cursor:pointer;font-size:13px;font-weight:bold}
+.primary{background:#2878d0;color:white}
+.primary:hover{background:#1e65b5}
+.danger{background:#a83232;color:white}
+.secondary{background:#333;color:#eee}
+button:disabled{opacity:.5;cursor:not-allowed}
+.hint{font-size:12px;color:#999;margin-top:12px;line-height:1.6}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{padding:12px 10px;text-align:left;border-bottom:1px solid #333;font-size:13px}
+th{color:#aaa;font-weight:600;background:#202020}
+td{color:#ddd}
+.status{display:inline-block;padding:5px 9px;border-radius:3px;font-size:11px;background:#333}
+.status.assigned{color:#f0c36d;background:#45391e}
+.status.completed{color:#8cdb9b;background:#1d3b28}
+.status.cancelled{color:#aaa;background:#303030}
+.empty,.loading{padding:25px;text-align:center;color:#999}
+.message{display:none;padding:12px 14px;border-radius:4px;margin-bottom:15px;font-size:13px;line-height:1.5}
+.message.show{display:block}
+.message.error{background:#482323;color:#ffb7b7;border:1px solid #743838}
+.message.success{background:#1d3b28;color:#a7e5b3;border:1px solid #315e3d}
+.product-search{margin-bottom:10px}
+.actions{white-space:nowrap}
+.small{padding:7px 10px;font-size:11px}
+@media(max-width:850px){
+ .sidebar{width:200px}
+ .main{margin-left:200px}
+ .form-grid{grid-template-columns:1fr 1fr}
+ .form-grid .submit-wrap{grid-column:1/-1}
+ .user-info{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+ .sidebar{position:static;width:auto;height:auto;padding:10px}
+ .logo{padding:8px}
+ .sidebar .nav-title,.sidebar a:not(.active){display:none}
+ .main{margin-left:0}
+ .topbar{padding:0 14px}
+ .content{padding:15px}
+ .form-grid{grid-template-columns:1fr}
+ .form-grid .submit-wrap{grid-column:auto}
+}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="logo">Pushwoosh Management</div>
+  <div class="nav-title">Main Menu</div>
+  <a href="staff-usdc.html">Dashboard</a>
+  <a href="staff.html">Staff</a>
+  <a href="user-management.html">User Management</a>
+  <a href="vip-levels.html">VIP Levels</a>
+  <div class="nav-title">Transactions</div>
+  <a href="withdrawal-management.html">Withdrawal Management</a>
+  <a href="deposit-management.html">Deposit Management</a>
+  <a href="order-management.html">Order Management</a>
+  <div class="nav-title">Products</div>
+  <a href="/staff/product-list/">Product List</a>
+  <a href="product-evaluation.html">Product Evaluation</a>
+  <div class="nav-title">Support</div>
+  <a href="customerservice-management.html">Customer Service</a>
+  <a href="user-management.html" class="active">Successive Order</a>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <div class="breadcrumb">Dashboard / User Management / Successive Order</div>
+    <a class="logout" href="/admin-logout.html">Logout</a>
+  </header>
+
+  <section class="content">
+    <h1>Successive Order Assignment</h1>
+    <div class="subtitle">Assign a specific product to a user's upcoming workbench order.</div>
+
+    <div id="message" class="message" role="alert"></div>
+
+    <section class="panel">
+      <h2>User Information</h2>
+      <div class="user-info">
+        <div class="info-item">
+          <div class="info-label">Username</div>
+          <div class="info-value" id="username">Loading...</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Current Balance</div>
+          <div class="info-value" id="balance">—</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Completed Orders</div>
+          <div class="info-value" id="orderProgress">—</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Assign Product</h2>
+      <form id="assignmentForm">
+        <div class="form-grid">
+          <div>
+            <label for="orderNumber">Order Number</label>
+            <select id="orderNumber" required>
+              <option value="">Select order number</option>
+            </select>
+          </div>
+          <div>
+            <label for="productSearch">Search Product</label>
+            <input id="productSearch" class="product-search" type="search" placeholder="Search by product name or price (e.g. 500)...">
+            <select id="productId" required>
+              <option value="">Select product</option>
+            </select>
+          </div>
+          <div class="submit-wrap">
+            <button type="submit" class="primary" id="assignButton">Assign Product</button>
+          </div>
+        </div>
+      </form>
+      <div class="hint">
+        Only upcoming order numbers can be assigned. If an assigned product costs more than the user's balance,
+        the user's order will remain Pending until the balance is sufficient.
+        Commission remains 0.5% and is credited only after successful order completion.
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Assignment History</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Order No.</th>
+              <th>Product</th>
+              <th>Product Price</th>
+              <th>Status</th>
+              <th>Assigned Date</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="assignmentsBody">
+            <tr><td colspan="6" class="loading">Loading assignments...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const userId = new URLSearchParams(window.location.search).get("user_id");
+  const messageBox = document.getElementById("message");
+  const usernameBox = document.getElementById("username");
+  const balanceBox = document.getElementById("balance");
+  const progressBox = document.getElementById("orderProgress");
+  const orderSelect = document.getElementById("orderNumber");
+  const productSelect = document.getElementById("productId");
+  const productSearch = document.getElementById("productSearch");
+  const assignmentsBody = document.getElementById("assignmentsBody");
+  const assignButton = document.getElementById("assignButton");
+  const assignmentForm = document.getElementById("assignmentForm");
+
+  let products = [];
+  let assignments = [];
+  let currentOrderCount = 0;
+  let orderLimit = 40;
+
+  function showMessage(text, type) {
+    messageBox.textContent = text;
+    messageBox.className = "message show " + type;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function clearMessage() {
+    messageBox.textContent = "";
+    messageBox.className = "message";
+  }
+
+  async function api(url, method = "GET", data = null) {
+    const options = {
+      method,
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: {}
+    };
+
+    if (data !== null) {
+      options.headers["Content-Type"] = "application/json";
+      options.body = JSON.stringify(data);
+    }
+
+    const response = await fetch(url, options);
+    let result;
+
+    try {
+      result = await response.json();
+    } catch {
+      throw new Error("Invalid server response");
+    }
+
+    if (response.status === 401 || response.status === 403) {
+      throw new Error("Admin login required. Please log in again.");
+    }
+
+    if (!response.ok || result.status !== "success") {
+      throw new Error(result.message || "Request failed");
+    }
+
+    return result;
+  }
+
+  function renderProducts() {
+    const keyword = productSearch.value.trim().toLowerCase();
+    const priceSearch = keyword !== "" && /^\d+(?:\.\d*)?$/.test(keyword);
+    const targetPrice = priceSearch ? Number(keyword) : null;
+
+    let filtered = products.filter(product => {
+      if (!keyword) return true;
+
+      if (priceSearch) {
+        return Number.isFinite(Number(product.price));
+      }
+
+      return String(product.name || "").toLowerCase().includes(keyword);
+    });
+
+    if (priceSearch) {
+      filtered.sort((a, b) => {
+        return Math.abs(Number(a.price) - targetPrice) -
+               Math.abs(Number(b.price) - targetPrice);
+      });
+    }
+
+    productSelect.replaceChildren();
+
+    const first = document.createElement("option");
+    first.value = "";
+    first.textContent = filtered.length ? "Select product" : "No matching products";
+    productSelect.appendChild(first);
+
+    filtered.forEach(product => {
+      const option = document.createElement("option");
+      option.value = String(product.id);
+      option.textContent =
+        (product.name || "Unnamed product") +
+        " — $" + Number(product.price || 0).toFixed(2) +
+        " (ID: " + product.id + ")";
+      productSelect.appendChild(option);
+    });
+  }
+
+  function renderOrderOptions() {
+    orderSelect.replaceChildren();
+
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Select order number";
+    orderSelect.appendChild(placeholder);
+
+    const activeNumbers = new Set(
+      assignments
+        .filter(item => item.status === "assigned")
+        .map(item => Number(item.order_number))
+    );
+
+    for (let number = 1; number <= orderLimit; number++) {
+      const option = document.createElement("option");
+      option.value = String(number);
+
+      if (number <= currentOrderCount) {
+        option.textContent = "Order #" + number + " — Already completed";
+        option.disabled = true;
+      } else if (activeNumbers.has(number)) {
+        option.textContent = "Order #" + number + " — Already assigned";
+        option.disabled = true;
+      } else {
+        option.textContent = "Order #" + number;
+      }
+
+      orderSelect.appendChild(option);
+    }
+  }
+
+  function renderAssignments() {
+    assignmentsBody.replaceChildren();
+
+    if (!assignments.length) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.colSpan = 6;
+      cell.className = "empty";
+      cell.textContent = "No assignments found for this user.";
+      row.appendChild(cell);
+      assignmentsBody.appendChild(row);
+      return;
+    }
+
+    assignments.forEach(item => {
+      const row = document.createElement("tr");
+
+      const values = [
+        "Order #" + item.order_number,
+        item.product_name || ("Product ID: " + item.product_id),
+        item.product_price == null ? "Product unavailable" :
+          "$" + Number(item.product_price).toFixed(2),
+        item.status,
+        item.created_at || "—"
+      ];
+
+      values.forEach((value, index) => {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        if (index === 3) {
+          const status = document.createElement("span");
+          status.className = "status " + String(item.status || "").toLowerCase();
+          status.textContent = item.status || "unknown";
+          cell.replaceChildren(status);
+        }
+        row.appendChild(cell);
+      });
+
+      const actionCell = document.createElement("td");
+      actionCell.className = "actions";
+
+      if (item.status === "assigned" &&
+          Number(item.order_number) > currentOrderCount) {
+        const cancelButton = document.createElement("button");
+        cancelButton.type = "button";
+        cancelButton.className = "danger small";
+        cancelButton.textContent = "Cancel";
+        cancelButton.addEventListener("click", () => cancelAssignment(item.id));
+        actionCell.appendChild(cancelButton);
+      } else {
+        actionCell.textContent = "—";
+      }
+
+      row.appendChild(actionCell);
+      assignmentsBody.appendChild(row);
+    });
+  }
+
+  async function loadData() {
+    clearMessage();
+
+    const [assignmentData, productData] = await Promise.all([
+      api("/api/admin/successive-orders/" + encodeURIComponent(userId)),
+      api("/api/products")
+    ]);
+
+    const user = assignmentData.user;
+    if (!user) throw new Error("User information not found");
+
+    currentOrderCount = Number(user.workbench_order_count || 0);
+    orderLimit = Number(assignmentData.orderLimit || 40);
+    assignments = assignmentData.assignments || [];
+    products = productData.products || [];
+
+    usernameBox.textContent = user.username || ("User #" + user.id);
+    balanceBox.textContent = Number(user.balance || 0).toFixed(2) + " USD";
+    progressBox.textContent = currentOrderCount + " / " + orderLimit;
+
+    renderProducts();
+    renderOrderOptions();
+    renderAssignments();
+  }
+
+  async function cancelAssignment(assignmentId) {
+    if (!window.confirm("Cancel this product assignment?")) return;
+
+    try {
+      await api(
+        "/api/admin/successive-orders/" + encodeURIComponent(assignmentId),
+        "DELETE"
+      );
+      await loadData();
+      showMessage("Assignment cancelled successfully.", "success");
+    } catch (error) {
+      showMessage(error.message, "error");
+    }
+  }
+
+  assignmentForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    clearMessage();
+
+    const orderNumber = Number(orderSelect.value);
+    const productId = Number(productSelect.value);
+
+    if (!Number.isInteger(orderNumber) || orderNumber < 1 || orderNumber > orderLimit) {
+      showMessage("Please select a valid order number.", "error");
+      return;
+    }
+
+    if (!Number.isInteger(productId) || productId < 1) {
+      showMessage("Please select a product.", "error");
+      return;
+    }
+
+    if (!window.confirm(
+      "Assign the selected product to Order #" + orderNumber + "?"
+    )) return;
+
+    assignButton.disabled = true;
+    assignButton.textContent = "Assigning...";
+
+    try {
+      await api(
+        "/api/admin/successive-orders/" + encodeURIComponent(userId),
+        "POST",
+        { orderNumber, productId }
+      );
+
+      assignmentForm.reset();
+      await loadData();
+      showMessage("Product assigned successfully to Order #" + orderNumber + ".", "success");
+    } catch (error) {
+      showMessage(error.message, "error");
+    } finally {
+      assignButton.disabled = false;
+      assignButton.textContent = "Assign Product";
+    }
+  });
+
+  productSearch.addEventListener("input", renderProducts);
+
+  if (!userId || !/^[1-9]\d*$/.test(userId)) {
+    usernameBox.textContent = "Invalid User";
+    assignmentsBody.innerHTML =
+      '<tr><td colspan="6" class="empty">A valid user_id is required in the page URL.</td></tr>';
+    assignButton.disabled = true;
+    showMessage("Invalid user ID. Please return to User Management and select a user.", "error");
+    return;
+  }
+
+  loadData().catch(error => {
+    usernameBox.textContent = "Could not load user";
+    assignmentsBody.innerHTML =
+      '<tr><td colspan="6" class="empty">Could not load assignments.</td></tr>';
+    assignButton.disabled = true;
+    showMessage(error.message, "error");
+  });
+})();
+</script>
+</body>
+</html>

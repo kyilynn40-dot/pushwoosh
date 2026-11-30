@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Order Detail</title>
+
+<style>
+body{
+    background:#f5f5f5;
+    margin:0;
+    font-family:Arial,sans-serif;
+    max-width:430px;
+    margin:auto;
+}
+
+.custom-alert{
+    position:fixed;
+    left:50%;
+    top:50%;
+    transform:translate(-50%, -50%);
+    background:#4a4a4a;
+    color:white;
+    padding:14px 26px;
+    border-radius:8px;
+    font-size:14px;
+    z-index:99999999;
+    opacity:0;
+    visibility:hidden;
+    transition:.25s ease;
+    box-shadow:0 8px 20px rgba(0,0,0,.18);
+    max-width:82%;
+    text-align:center;
+    line-height:1.4;
+}
+
+.custom-alert.show{
+    opacity:1;
+    visibility:visible;
+}
+
+.topbar{
+    height:56px;
+    background:#000;
+    color:white;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:sticky;
+    top:0;
+    z-index:1000;
+    font-size:18px;
+    font-weight:bold;
+}
+
+.back-btn{
+    position:absolute;
+    left:16px;
+    color:white;
+    text-decoration:none;
+    font-size:32px;
+}
+
+.product-box{
+    background:white;
+    margin-bottom:10px;
+}
+
+.product-name{
+    color:#000000 !important;
+
+    padding:14px 16px;
+    font-size:15px;
+    line-height:1.5;
+    border-bottom:1px solid #eee;
+}
+
+.image-slider{
+    width:100%;
+    height:340px;
+    background:white;
+    overflow:hidden;
+    position:relative;
+}
+
+.slide-img{
+    width:100%;
+    height:100%;
+    object-fit:contain;
+    display:none;
+    padding:10px;
+    box-sizing:border-box;
+}
+
+.slide-img.active{
+    display:block;
+}
+
+.slider-dots{
+    text-align:center;
+    padding:10px 0;
+    border-top:1px solid #eee;
+}
+
+.slider-dot{
+    width:8px;
+    height:8px;
+    background:#ccc;
+    border-radius:50%;
+    display:inline-block;
+    margin:0 4px;
+    cursor:pointer;
+}
+
+.slider-dot.active{
+    background:#0b1f3a;
+}
+
+.price-box{
+    background:white;
+    padding:16px;
+    margin-bottom:10px;
+}
+
+.currency{
+    font-size:14px;
+    vertical-align:top;
+}
+
+.price{
+    color:#000000 !important;
+
+    font-size:38px;
+    font-weight:bold;
+}
+
+.stock{
+    color:#008a00;
+    margin-top:10px;
+    font-size:18px;
+    font-weight:bold;
+}
+
+.description-box{
+    background:white;
+    padding:16px;
+    margin-bottom:10px;
+    line-height:1.7;
+    color:#111;
+}
+
+.review-title-main{
+    padding:16px 16px 0;
+    font-size:18px;
+    font-weight:bold;
+}
+
+.review-card{
+    background:white;
+    padding:16px;
+    border-bottom:1px solid #eee;
+}
+
+.review-user{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:6px;
+}
+
+.review-avatar{
+    width:34px;
+    height:34px;
+    border-radius:50%;
+    background:#bbb;
+    color:white;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:bold;
+}
+
+.review-stars{
+    color:#ff9500;
+    font-size:16px;
+}
+
+.review-date{
+    font-size:13px;
+    color:#666;
+    margin-top:4px;
+}
+
+.review-text{
+    margin-top:8px;
+    font-size:14px;
+    line-height:1.5;
+}
+
+.bottom-box{
+    position:fixed;
+    left:50%;
+    transform:translateX(-50%);
+    bottom:0;
+    width:100%;
+    max-width:430px;
+    background:#f5f5f5;
+    padding:12px;
+    box-sizing:border-box;
+    box-shadow:0 -4px 12px rgba(0,0,0,.08);
+}
+
+.summary-box{
+    background:white;
+    border-radius:12px;
+    padding:12px;
+    cursor:pointer;
+}
+
+.vip-box{
+    background:#e7edf5;
+    border:1px solid #0b1f3a;
+    border-radius:10px;
+    padding:12px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:12px;
+}
+
+.vip-left{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-weight:bold;
+    font-size:14px;
+}
+
+.vip-icon{
+    width:30px;
+    height:30px;
+    border-radius:8px;
+    background:black;
+    color:#ffd700;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:bold;
+}
+
+.vip-icon img{
+    display:block;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    border-radius:8px;
+}
+
+.qty{
+    background:#0b1f3a;
+    color:white;
+    border-radius:20px;
+    padding:6px 12px;
+    font-size:12px;
+    font-weight:bold;
+}
+
+.summary-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr 1fr;
+    gap:6px;
+}
+
+.summary-item{
+    text-align:center;
+}
+
+.summary-label{
+    font-size:11px;
+    font-weight:700;
+    color:#333;
+    line-height:1.3;
+    min-height:28px;
+}
+
+.summary-value{
+    margin-top:6px;
+    font-size:16px;
+    font-weight:800;
+    color:#000;
+}
+
+.order-details-box{
+    display:none;
+    margin-top:10px;
+    animation:fadeIn .2s ease;
+}
+
+.order-details-box.show{
+    display:block;
+}
+
+@keyframes fadeIn{
+    from{
+        opacity:0;
+        transform:translateY(5px);
+    }
+
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+}
+
+.review-submit-box{
+    background:#efefef;
+    border-radius:10px;
+    padding:14px;
+    margin-bottom:10px;
+}
+
+.review-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:12px;
+}
+
+.review-label{
+    font-size:14px;
+    font-weight:bold;
+}
+
+.stars{
+    display:flex;
+    gap:4px;
+}
+
+.star{
+    font-size:28px;
+    color:#ccc;
+    cursor:pointer;
+}
+
+.star.active{
+    color:#ffc400;
+}
+
+.review-input-wrap{
+    position:relative;
+}
+
+.review-textarea{
+    width:100%;
+    height:110px;
+    border:none;
+    border-radius:8px;
+    padding:14px;
+    resize:none;
+    box-sizing:border-box;
+    font-size:14px;
+}
+
+.auto-review-btn{
+    position:absolute;
+    right:10px;
+    bottom:10px;
+    border:none;
+    background:#111;
+    color:white;
+    height:30px;
+    border-radius:6px;
+    padding:0 12px;
+    font-size:12px;
+    cursor:pointer;
+}
+
+.extra-info-box{
+    background:white;
+    border-radius:10px;
+    padding:14px;
+    margin-bottom:10px;
+}
+
+.extra-row{
+    display:flex;
+    justify-content:space-between;
+    margin-bottom:12px;
+    font-size:14px;
+    font-weight:bold;
+    gap:10px;
+}
+
+.extra-row:last-child{
+    margin-bottom:0;
+}
+
+.extra-row b{
+    text-align:right;
+    word-break:break-all;
+}
+
+.order-btn{
+    width:100%;
+    height:50px;
+    border:none;
+    background:#0b1f3a;
+    color:white;
+    border-radius:10px;
+    font-size:20px;
+    font-weight:bold;
+    cursor:pointer;
+}
+</style>
+    <link rel="stylesheet" href="workbench-theme.css">
+</head>
+
+<body>
+
+<div class="custom-alert" id="customAlertBox"></div>
+
+<div class="topbar">
+    <a href="Order.html" class="back-btn">‹</a>
+    Order
+</div>
+
+<div class="product-box">
+    <div class="product-name" style="color:#000000 !important;">
+        Razer TAROK Pro X Fabric Gaming Chair
+    </div>
+
+
+<div class="image-slider" id="imageSlider">
+        
+            <img src="https://media.cdn.kaufland.de/product-images/1024x1024/86b5e2ffb889f3c0ad6bed0c2f1a4ad0.jpg" class="slide-img active" decoding="async" fetchpriority="high" alt="Razer TAROK Pro X Fabric Gaming Chair">
+        
+
+        
+            <img src="https://www.sbsupply.eu/media/amasty/webp/catalog/product/cache/207e23213cf636ccdef205098cf3c8a3/r/a/razer-tarok-pro-04_jpg.webp" class="slide-img" loading="lazy" decoding="async" alt="Product image">
+        
+
+        
+            <img src="https://www.wootware.co.za/media/catalog/product/cache/1/image/9df78eab33525d08d6e5fb8d27136e95/r/a/razer-tarok-pro-04.jpg" class="slide-img" loading="lazy" decoding="async" alt="Product image">
+        
+
+        
+            <img src="https://thumb.pccomponentes.com/w-530-530/articles/33/335895/7891-zen-tarok-pro-razer-edition-silla-gaming-negra-verde-foto.jpg" class="slide-img" loading="lazy" decoding="async" alt="Product image">
+        
+
+        
+    </div>
+
+    <div class="slider-dots" id="sliderDots"></div>
+</div>
+
+<div class="price-box">
+    <span class="price">
+        $2465.89
+    </span>
+
+    <div class="stock">
+        In Stock
+    </div>
+</div>
+
+<div class="description-box">
+    <div style="font-family:Arial,sans-serif;color:#222;line-height:1.6;">
+
+  <p style="font-size:15px;margin:0 0 18px;">
+    Enjoy comfortable gaming and working with the Razer TAROK PRO X Cloth Gaming Chair.
+    It features breathable fabric upholstery, ergonomic padding, adjustable armrests,
+    supportive memory foam pillows, and a sturdy steel frame designed for long sessions.
+  </p>
+
+  <h3 style="font-size:19px;color:#0b1f3a;border-bottom:1px solid #ddd;padding-bottom:7px;">
+    Key Features
+  </h3>
+
+  <ul style="padding-left:22px;font-size:15px;">
+    <li style="margin-bottom:6px;">Ergonomic high-back gaming chair</li>
+    <li style="margin-bottom:6px;">Soft and breathable cloth upholstery</li>
+    <li style="margin-bottom:6px;">Adjustable 3D armrests</li>
+    <li style="margin-bottom:6px;">Memory foam neck and lumbar pillows</li>
+    <li style="margin-bottom:6px;">Adjustable seat height</li>
+    <li style="margin-bottom:6px;">Adjustable back and seat tilt</li>
+    <li style="margin-bottom:6px;">Class 4 gas lift mechanism</li>
+    <li style="margin-bottom:6px;">Smooth-rolling pressure-release wheels</li>
+    <li style="margin-bottom:6px;">Durable steel frame</li>
+    <li style="margin-bottom:6px;">Supports up to approximately 130 kg</li>
+  </ul>
+
+  <h3 style="font-size:19px;color:#0b1f3a;border-bottom:1px solid #ddd;padding-bottom:7px;">
+    Product Details
+  </h3>
+
+  <p style="font-size:15px;margin:7px 0;">
+    <strong>Brand:</strong> Razer
+  </p>
+
+  <p style="font-size:15px;margin:7px 0;">
+    <strong>Product type:</strong> Cloth gaming chair
+  </p>
+
+  <p style="font-size:15px;margin:7px 0;">
+    <strong>ASIN:</strong> B0B7HBHNTM
+  </p>
+
+  <p style="font-size:15px;margin:7px 0;">
+    <strong>Model:</strong> TAROK PRO X / REZ-0004
+  </p>
+
+  <p style="font-size:15px;margin:7px 0;">
+    <strong>Color:</strong> Grey and green
+  </p>
+
+  <p style="font-size:15px;margin:7px 0;">
+    <strong>Material:</strong> Fabric, moulded foam, memory foam, and steel
+  </p>
+
+  <p style="font-size:15px;margin:7px 0;">
+    <strong>Armrests:</strong> 3D adjustable padded armrests
+  </p>
+
+  <p style="font-size:15px;margin:7px 0;">
+    <strong>Maximum supported weight:</strong> Approximately 130 kg
+  </p>
+
+  <p style="font-size:15px;margin:7px 0;">
+    <strong>Chair weight:</strong> Approximately 23 kg
+  </p>
+
+  <p style="font-size:15px;margin:7px 0;">
+    <strong>Box contents:</strong> Gaming chair, two memory foam pillows, and assembly tools
+  </p>
+
+  <p style="font-size:15px;margin:7px 0;">
+    <strong>Price:</strong> Check current Amazon price
+  </p>
+
+  <h3 style="font-size:19px;color:#0b1f3a;border-bottom:1px solid #ddd;padding-bottom:7px;">
+    Customer Reviews
+  </h3>
+
+  <div style="background:#f7f7f7;border-radius:8px;padding:12px;margin:10px 0;">
+    <div style="color:#f5a623;font-size:18px;">★★★★☆</div>
+
+    <strong style="font-size:16px;">
+      Customer rating: 4.3 out of 5 stars
+    </strong>
+
+    <p style="font-size:14px;margin:6px 0;">
+      The available listing reports 10 customer reviews.
+    </p>
+
+    <small style="color:#666;">
+      Written comments may vary by seller and marketplace.
+    </small>
+  </div>
+
+</div>
+</div>
+
+
+
+<div style="height:450px;"></div>
+
+<div class="bottom-box">
+
+    <div class="summary-box" onclick="toggleOrderDetails()">
+
+        <div class="vip-box">
+            <div class="vip-left">
+                
+                    <div class="vip-icon">
+                        <img src="/media/vip_icons/photo_2026-09-05_01-27-54.jpg" alt="VIP1">
+                    </div>
+                
+
+                <span>
+                    VIP1
+                </span>
+            </div>
+
+            <div class="qty">
+                Quantity :
+                6
+            </div>
+        </div>
+
+        <div class="summary-grid">
+            <div class="summary-item">
+                <div class="summary-label">
+                    Total Amount(USD)
+                </div>
+
+                <div class="summary-value">
+                    14795.34
+                </div>
+            </div>
+
+            <div class="summary-item">
+                <div class="summary-label">
+                    
+                        Commission
+                    
+                </div>
+
+                <div class="summary-value">
+                    
+                        0.4000%
+                    
+                </div>
+            </div>
+
+            <div class="summary-item">
+                <div class="summary-label">
+                    Commission Revenues(USD)
+                </div>
+
+                <div class="summary-value">
+                    59.18
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="order-details-box" id="orderDetailsBox">
+        <div class="review-submit-box">
+            <div class="review-top">
+                <div class="review-label">
+                    Click To Comment :
+                </div>
+
+                <div class="stars">
+                    <span class="star active" data-value="1">★</span>
+                    <span class="star active" data-value="2">★</span>
+                    <span class="star active" data-value="3">★</span>
+                    <span class="star active" data-value="4">★</span>
+                    <span class="star active" data-value="5">★</span>
+                </div>
+            </div>
+
+            <div class="review-input-wrap">
+                <textarea
+                    id="reviewTextarea"
+                    class="review-textarea"
+                    placeholder="Write a Review"></textarea>
+
+                <button
+                    type="button"
+                    class="auto-review-btn"
+                    onclick="fillRandomReview()">
+                    Automatic Review
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <form
+        method="POST"
+        action="order/submit.html"
+        class="submit-form">
+
+        <input type="hidden" name="csrfmiddlewaretoken" value="0jo0qhzyf1nqPjYnrpoYBrFj1kOtbIN1VlSQFhSNfiIC07XFVhijLO5KzFhLz3Jx">
+
+        <input
+            type="hidden"
+            name="rating"
+            id="hiddenRating"
+            value="5">
+
+        <textarea
+            name="comment"
+            id="hiddenComment"
+            hidden></textarea>
+
+        <button type="submit" class="order-btn">
+            Start Order
+        </button>
+
+    </form>
+
+</div>
+
+<script>
+let alertTimeout;
+
+function showAlert(message, duration = 2200){
+    const alertBox = document.getElementById('customAlertBox');
+
+    if(!alertBox){
+        return;
+    }
+
+    clearTimeout(alertTimeout);
+    alertBox.innerText = message;
+    alertBox.classList.add('show');
+
+    alertTimeout = setTimeout(function(){
+        alertBox.classList.remove('show');
+    }, duration);
+}
+
+function toggleOrderDetails(){
+    document
+        .getElementById("orderDetailsBox")
+        .classList
+        .toggle("show");
+}
+
+const stars = document.querySelectorAll(".star");
+let selectedRating = 5;
+
+stars.forEach(function(star){
+    star.addEventListener("click", function(){
+        selectedRating = parseInt(this.dataset.value);
+
+        stars.forEach(function(s){
+            s.classList.remove("active");
+        });
+
+        for(let i = 0; i < selectedRating; i++){
+            stars[i].classList.add("active");
+        }
+    });
+});
+
+const reviews = [
+    "Amazing quality and works perfectly.",
+    "Very satisfied with this product.",
+    "Fast shipping and excellent packaging.",
+    "Looks premium and high quality.",
+    "Worth the price and highly recommended.",
+    "Very comfortable and easy to use.",
+    "Exceeded my expectations.",
+    "The product arrived in good condition and matched the description.",
+    "The quality feels reliable, and it has been easy to use so far.",
+    "I am happy with the product and would consider purchasing it again.",
+    "The item was packaged carefully and arrived without any damage.",
+    "The product looks just like the pictures and works as expected.",
+    "Good value for the price and suitable for everyday use.",
+    "I was impressed by the overall quality and simple design.",
+    "The product is useful, well-made, and easy to handle.",
+    "Everything was as described, and the ordering process was smooth.",
+    "I have used this product several times and so far I am satisfied with its performance.",
+    "The item feels sturdy and well-finished, making it a practical choice for regular use.",
+    "The product arrived safely, looks good, and performs the basic functions I expected.",
+    "Overall, this was a positive purchase. The product matches the description, feels well-made, and has been convenient to use."
+];
+
+function fillRandomReview(){
+    const randomReview =
+        reviews[Math.floor(Math.random() * reviews.length)];
+
+    document.getElementById("reviewTextarea").value = randomReview;
+}
+
+const submitForm = document.querySelector(".submit-form");
+let orderSubmitting = false;
+const orderRequestKey = crypto.randomUUID();
+
+submitForm.addEventListener("submit", async function(event) {
+    event.preventDefault();
+    if (orderSubmitting) return;
+
+    const commentText = document.getElementById("reviewTextarea").value.trim();
+
+    if (!commentText) {
+        document.getElementById("orderDetailsBox").classList.add("show");
+        showAlert("Please write a review before starting the order.");
+        return;
+    }
+
+    document.getElementById("hiddenComment").value = commentText;
+    document.getElementById("hiddenRating").value = selectedRating;
+
+    orderSubmitting = true;
+    const button = submitForm.querySelector(".order-btn");
+    button.disabled = true;
+    button.textContent = "Processing...";
+
+    try {
+        const response = await fetch("/api/workbench/orders", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                rating: Number(selectedRating),
+                comment: commentText,
+                idempotencyKey: orderRequestKey
+            })
+        });
+
+        const data = await response.json();
+
+        if (data.status === "pending" || data.pending === true) {
+            orderSubmitting = false;
+            button.disabled = false;
+            button.textContent = "Start Order";
+
+            showAlert(
+                "Order " + data.orderNumber + "/40" +
+                " is Pending. Additional balance required: USD " +
+                Number(data.shortfall || 0).toFixed(2) +
+                ". Please contact Customer Service.",
+                8000
+            );
+            return;
+        }
+
+        if (!response.ok || data.status !== "success") {
+            throw new Error(data.message || "Order could not be completed");
+        }
+
+        button.textContent = "Completed";
+        showAlert(
+            "Order completed! Commission credited: USD " +
+            Number(data.order.commission_amount).toFixed(2)
+        );
+
+        setTimeout(() => {
+            window.location.href = "/Order.html";
+        }, 1200);
+
+    } catch (error) {
+        orderSubmitting = false;
+        button.disabled = false;
+        button.textContent = "Start Order";
+        showAlert(error.message || "Unable to submit order. Please try again.");
+    }
+});
+
+let currentSlide = 0;
+
+let slides = document.querySelectorAll(".slide-img");
+const dotsBox = document.getElementById("sliderDots");
+
+slides.forEach(function(slide, index){
+    const dot = document.createElement("span");
+
+    dot.className = "slider-dot";
+
+    if(index === 0){
+        dot.classList.add("active");
+    }
+
+    dot.onclick = function(){
+        showSlide(index);
+    };
+
+    dotsBox.appendChild(dot);
+});
+
+let dots = document.querySelectorAll(".slider-dot");
+const imageSlider = document.getElementById("imageSlider");
+let touchStartX = 0;
+
+if(imageSlider){
+    imageSlider.addEventListener("touchstart", function(event){
+        touchStartX = event.changedTouches[0].screenX;
+    }, {passive:true});
+
+    imageSlider.addEventListener("touchend", function(event){
+        const touchEndX = event.changedTouches[0].screenX;
+        const swipeDistance = touchEndX - touchStartX;
+
+        if(Math.abs(swipeDistance) < 40 || slides.length < 2){
+            return;
+        }
+
+        const direction = swipeDistance < 0 ? 1 : -1;
+        const nextSlide = (currentSlide + direction + slides.length) % slides.length;
+        showSlide(nextSlide);
+    }, {passive:true});
+}
+
+function showSlide(index){
+    if(slides.length === 0){
+        return;
+    }
+
+    slides[currentSlide].classList.remove("active");
+    dots[currentSlide].classList.remove("active");
+
+    currentSlide = index;
+
+    slides[currentSlide].classList.add("active");
+    dots[currentSlide].classList.add("active");
+}
+</script>
+
+
+
+<style>
+    .page-loading-overlay{
+        position:fixed;
+        inset:0;
+        z-index:100000;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        background:transparent;
+        opacity:0;
+        visibility:hidden;
+        pointer-events:none;
+        transition:opacity .15s ease, visibility .15s ease;
+    }
+
+    .page-loading-overlay.is-active{
+        opacity:1;
+        visibility:visible;
+    }
+
+    .page-loading-spinner{
+        width:44px;
+        height:44px;
+        border:4px solid #d1d5db;
+        border-top-color:#6b7280;
+        border-radius:50%;
+        animation:page-loading-spin .7s linear infinite;
+    }
+
+    @keyframes page-loading-spin{
+        to{transform:rotate(360deg)}
+    }
+
+    @media (prefers-reduced-motion:reduce){
+        .page-loading-overlay{transition:none}
+        .page-loading-spinner{animation-duration:1.4s}
+    }
+</style>
+
+<div id="pageLoadingOverlay"
+     class="page-loading-overlay"
+     role="status"
+     aria-label="Loading page"
+     aria-hidden="true">
+    <span class="page-loading-spinner" aria-hidden="true"></span>
+</div>
+
+<script>
+(() => {
+    const overlay = document.getElementById('pageLoadingOverlay');
+
+    if (!overlay) {
+        return;
+    }
+
+    const showLoader = () => {
+        overlay.classList.add('is-active');
+        overlay.setAttribute('aria-hidden', 'false');
+    };
+
+    const hideLoader = () => {
+        overlay.classList.remove('is-active');
+        overlay.setAttribute('aria-hidden', 'true');
+    };
+
+    window.addEventListener('pageshow', hideLoader);
+    window.addEventListener('load', hideLoader);
+    document.addEventListener('DOMContentLoaded', hideLoader);
+    window.setTimeout(hideLoader, 1500);
+    window.addEventListener('beforeunload', showLoader);
+
+    document.addEventListener('click', (event) => {
+        const link = event.target.closest('a[href]');
+
+        if (!link || event.defaultPrevented || event.button !== 0 ||
+            event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+            link.target === '_blank' || link.hasAttribute('download') ||
+            link.dataset.noPageLoader !== undefined ||
+            link.getAttribute('href') === '#') {
+            return;
+        }
+
+        const destination = new URL(link.href, window.location.href);
+        const isSameDocument = destination.pathname === window.location.pathname &&
+            destination.search === window.location.search && destination.hash;
+
+        if (destination.origin === window.location.origin && !isSameDocument) {
+            showLoader();
+        }
+    });
+
+    document.addEventListener('submit', (event) => {
+        if (!event.defaultPrevented && event.target.dataset.noPageLoader === undefined) {
+            showLoader();
+        }
+    });
+})();
+</script>
+
+
+
+<script>
+// WORKBENCH_PRODUCT_API_INTEGRATION
+(async function loadWorkbenchProduct() {
+  const nameBox = document.querySelector('.product-name');
+  const priceBox = document.querySelector('.price-box .price');
+  const stockBox = document.querySelector('.price-box .stock');
+  const descriptionBox = document.querySelector('.description-box');
+  const imageSlider = document.getElementById('imageSlider');
+  const dotsBox = document.getElementById('sliderDots');
+  const summaryValues = document.querySelectorAll('.summary-item .summary-value');
+  const quantityBox = document.querySelector('.qty');
+
+  function clearProductDisplay(message) {
+    if (nameBox) nameBox.textContent = message;
+    if (priceBox) priceBox.textContent = '—';
+    if (stockBox) stockBox.textContent = '—';
+    if (descriptionBox) descriptionBox.textContent = message;
+    if (imageSlider) imageSlider.replaceChildren();
+    if (dotsBox) dotsBox.replaceChildren();
+
+    if (summaryValues.length >= 3) {
+      summaryValues[0].textContent = '—';
+      summaryValues[1].textContent = '0.5000%';
+      summaryValues[2].textContent = '—';
+    }
+
+    if (quantityBox) quantityBox.textContent = 'Quantity : 1';
+
+    slides = imageSlider ? imageSlider.querySelectorAll('.slide-img') : [];
+    dots = dotsBox ? dotsBox.querySelectorAll('.slider-dot') : [];
+    currentSlide = 0;
+  }
+
+  clearProductDisplay('Loading product...');
+
+  try {
+    const response = await fetch('/api/workbench/products', {
+      credentials: 'same-origin'
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || data.status !== 'success') {
+      throw new Error(data.message || 'Unable to load products');
+    }
+
+    const product = data.products && data.products[0];
+
+    if (!product) {
+      clearProductDisplay('No product available within your balance. Please check your balance.');
+      return;
+    }
+
+    const productPrice = Number(product.price);
+
+    if (!Number.isFinite(productPrice) || productPrice < 0) {
+      throw new Error('Invalid product price');
+    }
+
+    nameBox.textContent = product.name || 'Product';
+    priceBox.textContent = '$' + productPrice.toFixed(2);
+
+    if (data.assignment && data.assignment.assigned) {
+      if (data.assignment.pending) {
+        stockBox.textContent =
+          'Pending — Order ' + data.assignment.orderNumber + '/40' +
+          ' | Shortfall: $' + Number(data.assignment.shortfall).toFixed(2) +
+          ' | Please contact Customer Service';
+      } else {
+        stockBox.textContent =
+          'Assigned for Order ' + data.assignment.orderNumber + '/40';
+      }
+    } else {
+      stockBox.textContent = 'In Stock';
+    }
+
+    const isAssignedProduct =
+      data.assignment && data.assignment.assigned === true;
+    const commissionRate = isAssignedProduct ? 0.05 : 0.005;
+    const commissionAmount =
+      Math.round(productPrice * commissionRate * 100) / 100;
+
+    if (summaryValues.length >= 3) {
+      summaryValues[0].textContent = productPrice.toFixed(2);
+      summaryValues[1].textContent =
+        isAssignedProduct ? '5.0000%' : '0.5000%';
+      summaryValues[2].textContent = commissionAmount.toFixed(2);
+
+      const commissionLabel = summaryValues[1]
+        .closest('.summary-item')
+        ?.querySelector('.summary-label');
+
+      if (commissionLabel) {
+        commissionLabel.textContent =
+          isAssignedProduct ? 'High Profit Commission' : 'Commission';
+      }
+    }
+
+    if (quantityBox) quantityBox.textContent = 'Quantity : 1';
+
+    const rawDescription = String(product.description || '');
+    const parsed = new DOMParser().parseFromString(rawDescription, 'text/html');
+
+    const allowedTags = new Set([
+      'DIV', 'P', 'BR', 'H1', 'H2', 'H3', 'H4', 'UL', 'OL', 'LI',
+      'STRONG', 'B', 'EM', 'I', 'SPAN', 'SMALL', 'HR', 'A'
+    ]);
+
+    parsed.body.querySelectorAll('*').forEach(element => {
+      if (!allowedTags.has(element.tagName)) {
+        element.replaceWith(...element.childNodes);
+        return;
+      }
+
+      [...element.attributes].forEach(attr => {
+        if (
+          attr.name === 'style' &&
+          !/expression\s*\(|javascript:|url\s*\(/i.test(attr.value)
+        ) {
+          return;
+        }
+
+        if (element.tagName === 'A' && attr.name === 'href') {
+          try {
+            const url = new URL(attr.value, location.href);
+            if (url.protocol === 'http:' || url.protocol === 'https:') return;
+          } catch (_) {}
+        }
+
+        element.removeAttribute(attr.name);
+      });
+
+      if (element.tagName === 'A' && element.hasAttribute('href')) {
+        element.setAttribute('rel', 'noopener noreferrer');
+      }
+    });
+
+    descriptionBox.replaceChildren();
+
+    const descriptionContent = document.createElement('div');
+    descriptionContent.style.cssText =
+      'font-family:Arial,sans-serif;color:#222;line-height:1.6;';
+    descriptionContent.append(...parsed.body.childNodes);
+    descriptionBox.appendChild(descriptionContent);
+
+    const imageUrls = [
+      product.cover,
+      product.album1,
+      product.album2,
+      product.album3,
+      product.album4
+    ].map(value => {
+      if (typeof value !== 'string') return '';
+
+      let imageValue = value.trim();
+      const markdownMatch = imageValue.match(/\]\((https?:\/\/[^)]+)\)$/i);
+
+      if (markdownMatch) imageValue = markdownMatch[1].trim();
+
+      imageValue = imageValue.replace(/\\_/g, '_').trim();
+
+      try {
+        const imageUrl = new URL(imageValue, location.href);
+        return (
+          imageUrl.protocol === 'http:' || imageUrl.protocol === 'https:'
+        ) ? imageUrl.href : '';
+      } catch (_) {
+        return '';
+      }
+    }).filter(Boolean);
+
+    imageSlider.replaceChildren();
+    dotsBox.replaceChildren();
+
+    imageUrls.forEach((url, index) => {
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = product.name || 'Product image';
+      img.className = 'slide-img' + (index === 0 ? ' active' : '');
+      img.loading = index === 0 ? 'eager' : 'lazy';
+      img.decoding = 'async';
+      imageSlider.appendChild(img);
+
+      const dot = document.createElement('span');
+      dot.className = 'slider-dot' + (index === 0 ? ' active' : '');
+      dot.addEventListener('click', () => showSlide(index));
+      dotsBox.appendChild(dot);
+    });
+
+    slides = imageSlider.querySelectorAll('.slide-img');
+    dots = dotsBox.querySelectorAll('.slider-dot');
+    currentSlide = 0;
+
+  } catch (error) {
+    console.error('Workbench product loading failed:', error);
+    clearProductDisplay('Unable to load product. Please refresh or contact Customer Service.');
+  }
+})();
+</script>
+
+<script src="/workbench-status.js" defer></script>
+</body>
+</html>

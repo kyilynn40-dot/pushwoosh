@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Team | Pushwoosh</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #f3f4f6; color: #111; font-family: Arial, sans-serif; }
+        .team-page { width: 100%; max-width: 430px; min-height: 100vh; margin: 0 auto; background: #f7f7f7; }
+        .team-header { position: sticky; top: 0; z-index: 10; height: 56px; display: flex; align-items: center; justify-content: center; color: #fff; background: #000; }
+        .team-header h1 { margin: 0; font-size: 18px; }
+        .back-link { position: absolute; left: 16px; top: 50%; width: 36px; height: 42px; display: flex; align-items: center; transform: translateY(-50%); }
+        .back-link::before { width: 14px; height: 14px; content: ""; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(45deg); }
+        .team-content { padding: 16px; }
+        .profile-row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+        .avatar { width: 62px; height: 62px; flex: 0 0 62px; overflow: hidden; background: #000; border-radius: 50%; }
+        .avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .profile-name { font-size: 16px; font-weight: 700; }
+        .profile-line { display: flex; align-items: center; gap: 6px; margin-top: 5px; color: #6b7280; font-size: 13px; }
+        .credit-track { width: 92px; height: 7px; overflow: hidden; background: #d1fae5; border-radius: 20px; }
+        .credit-fill { height: 100%; background: #0da34e; border-radius: inherit; }
+        .copy-small { padding: 3px 8px; color: #111; background: #b8f7a1; border: 0; border-radius: 12px; cursor: pointer; }
+        .wallet-card { padding: 16px; color: #fff; background: linear-gradient(145deg, #0da34e, #087a39); border-radius: 9px; }
+        .wallet-head { display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
+        .description-link { padding: 7px 10px; color: #111; background: #b8f7a1; border-radius: 7px; text-decoration: none; font-size: 12px; }
+        .wallet-amount { margin: 4px 0 13px; font-size: 24px; font-style: italic; font-weight: 700; }
+        .wallet-amount small { font-size: 11px; font-style: normal; }
+        .earnings-tabs { display: flex; gap: 8px; margin-bottom: 13px; }
+        .earning-pill { padding: 5px 8px; color: #fff; background: transparent; border: 1px solid #fff; border-radius: 4px; font-size: 11px; }
+        .earning-pill.active { color: #111; background: #b8f7a1; border-color: #b8f7a1; }
+        .stats { display: grid; grid-template-columns: repeat(3, 1fr); }
+        .stat { padding: 0 9px; border-right: 1px solid rgba(255,255,255,.75); }
+        .stat:first-child { padding-left: 0; }
+        .stat:last-child { border: 0; }
+        .stat small { display: block; min-height: 28px; font-size: 11px; }
+        .stat b { font-size: 15px; }
+        .friends-row { display: flex; justify-content: space-between; margin: 18px 0; font-size: 14px; font-weight: 700; }
+        .team-count { color: #0da34e; }
+        .invite-card { padding: 24px; color: #111; text-align: center; background: #f7f7f7; border-radius: 22px; box-shadow: none; }
+        .invite-card h2, .invite-card p, .invite-card .invite-code { color: #111; }
+        .profile-name, .profile-name .vip-level { color: #111; }
+        .invite-card h2 { margin: 0 0 18px; font-size: 23px; line-height: 1.3; font-weight: 400; }
+        .invite-card p { margin: 0 0 8px; text-align: left; font-size: 15px; line-height: 1.55; }
+        .invite-code { margin: 8px 0 14px; font-weight: 700; }
+        .copy-link { width: 100%; height: 43px; color: #111; background: #b8f7a1; border: 0; border-radius: 24px; cursor: pointer; font-size: 14px; }
+        .members { margin-top: 20px; }
+        .member { display: flex; justify-content: space-between; padding: 12px; background: #fff; border-bottom: 1px solid #e5e7eb; }
+        .member:first-child { border-radius: 8px 8px 0 0; }
+        .member:last-child { border-radius: 0 0 8px 8px; border: 0; }
+        .toast { position: fixed; left: 50%; bottom: 32px; padding: 10px 18px; color: #fff; background: #111; border-radius: 7px; opacity: 0; transform: translateX(-50%); transition: .2s; pointer-events: none; }
+        .toast.show { opacity: 1; }
+    </style>
+    <link rel="stylesheet" href="workbench-theme.css">
+</head>
+<body>
+<div class="team-page">
+    <header class="team-header">
+        <a href="more-services.html" class="back-link" aria-label="Back to more services"></a>
+        <h1>My Team</h1>
+    </header>
+
+    <main class="team-content">
+        <div class="profile-row">
+            <div class="avatar"><img src="https://res.cloudinary.com/dkwg2x7qd/image/upload/v1778628056/profile_h2zimj.png" alt="Profile"></div>
+            <div>
+                <div class="profile-name"><span id="teamUsername">Loading...</span> <span class="vip-level">VIP1</span></div>
+                <div class="profile-line"><span>Credit Score:</span><div class="credit-track"><div class="credit-fill" style="width:100%"></div></div><b>100%</b></div>
+                <div class="profile-line"><span>Invitation Code: <b id="teamInviteCode">Loading...</b></span><button class="copy-small" type="button" onclick="copyTeamInviteCode()">Copy</button></div>
+            </div>
+        </div>
+
+        <section class="wallet-card">
+            <div class="wallet-head"><span>Wallet Account</span><a class="description-link" href="#inviteDescription">Team Description</a></div>
+            <div class="wallet-amount">50.00 <small>USD</small></div>
+            <div class="earnings-tabs"><span class="earning-pill active">Today's Earnings</span><span class="earning-pill">Total Earnings</span></div>
+            <div class="stats"><div class="stat"><small>Order Revenue</small><b></b></div><div class="stat"><small>Team</small><b>0</b></div><div class="stat"><small>Today Earnings</small><b>0.00</b></div></div>
+        </section>
+
+        <div class="friends-row"><span>Friends I Invited: 0</span><span class="team-count">Team earnings: 0.00</span></div>
+
+        <section class="invite-card" id="inviteDescription">
+            <h2>Invite Friends And Get Commissions</h2>
+            <p>Share your invitation link with friends. When they register through your invitation code, they will become part of your team.</p>
+            <p>You can build a team across up to three referral levels and track your team information on this page.</p>
+            <div class="invite-code">Invitation Code: <span id="teamInviteCodeDescription">Loading...</span></div>
+            <button type="button" class="copy-link" onclick="copyTeamInviteLink()">Copy Invitation Link</button>
+        </section>
+
+        
+    </main>
+</div>
+<div class="toast" id="copyToast">Copied</div>
+<script>
+    function showCopied() {
+        const toast = document.getElementById('copyToast');
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 1600);
+    }
+
+    function copyText(value) {
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(value).then(showCopied);
+            return;
+        }
+
+        const input = document.createElement('textarea');
+        input.value = value;
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        input.remove();
+        showCopied();
+    }
+</script>
+<style>
+    .page-loading-overlay{
+        position:fixed;
+        inset:0;
+        z-index:100000;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        background:transparent;
+        opacity:0;
+        visibility:hidden;
+        pointer-events:none;
+        transition:opacity .15s ease, visibility .15s ease;
+    }
+
+    .page-loading-overlay.is-active{
+        opacity:1;
+        visibility:visible;
+    }
+
+    .page-loading-spinner{
+        width:44px;
+        height:44px;
+        border:4px solid #d1d5db;
+        border-top-color:#6b7280;
+        border-radius:50%;
+        animation:page-loading-spin .7s linear infinite;
+    }
+
+    @keyframes page-loading-spin{
+        to{transform:rotate(360deg)}
+    }
+
+    @media (prefers-reduced-motion:reduce){
+        .page-loading-overlay{transition:none}
+        .page-loading-spinner{animation-duration:1.4s}
+    }
+</style>
+
+<div id="pageLoadingOverlay"
+     class="page-loading-overlay"
+     role="status"
+     aria-label="Loading page"
+     aria-hidden="true">
+    <span class="page-loading-spinner" aria-hidden="true"></span>
+</div>
+
+<script>
+(() => {
+    const overlay = document.getElementById('pageLoadingOverlay');
+
+    if (!overlay) {
+        return;
+    }
+
+    const showLoader = () => {
+        overlay.classList.add('is-active');
+        overlay.setAttribute('aria-hidden', 'false');
+    };
+
+    const hideLoader = () => {
+        overlay.classList.remove('is-active');
+        overlay.setAttribute('aria-hidden', 'true');
+    };
+
+    window.addEventListener('pageshow', hideLoader);
+    window.addEventListener('load', hideLoader);
+    document.addEventListener('DOMContentLoaded', hideLoader);
+    window.setTimeout(hideLoader, 1500);
+    window.addEventListener('beforeunload', showLoader);
+
+    document.addEventListener('click', (event) => {
+        const link = event.target.closest('a[href]');
+
+        if (!link || event.defaultPrevented || event.button !== 0 ||
+            event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+            link.target === '_blank' || link.hasAttribute('download') ||
+            link.dataset.noPageLoader !== undefined ||
+            link.getAttribute('href') === '#') {
+            return;
+        }
+
+        const destination = new URL(link.href, window.location.href);
+        const isSameDocument = destination.pathname === window.location.pathname &&
+            destination.search === window.location.search && destination.hash;
+
+        if (destination.origin === window.location.origin && !isSameDocument) {
+            showLoader();
+        }
+    });
+
+    document.addEventListener('submit', (event) => {
+        if (!event.defaultPrevented && event.target.dataset.noPageLoader === undefined) {
+            showLoader();
+        }
+    });
+})();
+</script>
+
+<script src="/workbench-status.js" defer></script>
+
+<script>
+async function loadMyTeamProfile() {
+    try {
+        const response = await fetch("/api/account", {
+            credentials: "same-origin"
+        });
+        const data = await response.json();
+
+        if (!response.ok || data.status !== "success") {
+            throw new Error(data.message || "Unable to load account");
+        }
+
+        const username = data.account.username || "User";
+        const inviteCode = data.account.my_invite_code || "Not available";
+
+        document.getElementById("teamUsername").textContent = username;
+        document.getElementById("teamInviteCode").textContent = inviteCode;
+        document.getElementById("teamInviteCodeDescription").textContent = inviteCode;
+    } catch (error) {
+        console.error("My Team profile error:", error);
+        document.getElementById("teamUsername").textContent = "Unavailable";
+        document.getElementById("teamInviteCode").textContent = "Not available";
+        document.getElementById("teamInviteCodeDescription").textContent = "Not available";
+    }
+}
+
+function copyTeamInviteCode() {
+    const code = document.getElementById("teamInviteCode").textContent.trim();
+    if (code && code !== "Loading..." && code !== "Not available") {
+        copyText(code);
+    }
+}
+
+function copyTeamInviteLink() {
+    const code = document.getElementById("teamInviteCode").textContent.trim();
+
+    if (!code || code === "Loading..." || code === "Not available") {
+        alert("Invitation code is not available yet.");
+        return;
+    }
+
+    const link = new URL("/register.html", window.location.origin);
+    link.searchParams.set("invite_code", code);
+    copyText(link.toString());
+}
+
+loadMyTeamProfile();
+</script>
+
+</body>
+</html>

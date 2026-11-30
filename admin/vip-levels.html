@@ -1,0 +1,1634 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>VIP Level Management</title>
+
+    <style>
+        *{box-sizing:border-box}
+
+        body{
+            margin:0;
+            font-family:Arial, sans-serif;
+            background:#121212;
+            color:#e5e7eb;
+            font-size:13px;
+            overflow:hidden;
+        }
+
+        .layout{
+            display:flex;
+            height:100vh;
+        }
+
+        .sidebar{
+            width:248px;
+            background:#181818;
+            border-right:1px solid #333;
+            padding:20px 12px;
+            flex-shrink:0;
+            overflow-y:auto;
+        }
+
+        .logo{
+            padding:0 10px 20px;
+            font-family:Georgia, "Times New Roman", serif;
+            font-size:18px;
+            font-weight:bold;
+            line-height:1.5;
+            color:white;
+        }
+
+        .nav{
+            display:flex;
+            flex-direction:column;
+            gap:5px;
+        }
+
+        .nav a,
+        .dropdown-btn{
+            display:flex;
+            align-items:center;
+            width:100%;
+            min-height:43px;
+            padding:10px 13px;
+            color:#d1d5db;
+            text-decoration:none;
+            border:1px solid transparent;
+            border-radius:8px;
+            background:none;
+            text-align:left;
+            cursor:pointer;
+            font-size:13px;
+            font-family:inherit;
+            line-height:1.3;
+            transition:background-color .18s ease, color .18s ease, border-color .18s ease;
+        }
+
+        .nav a:hover,
+        .dropdown-btn:hover{
+            background:#242424;
+            color:white;
+            border-color:#353535;
+        }
+
+        .nav a.active{
+            background:linear-gradient(135deg,#0d6efd,#2563eb);
+            color:white;
+            border-color:#3b82f6;
+            box-shadow:0 5px 14px rgba(13,110,253,.22);
+        }
+
+        .dropdown-btn{
+            justify-content:space-between;
+        }
+
+        .dropdown.open > .dropdown-btn,
+        .dropdown-btn.section-active{
+            color:#fff;
+            background:#222;
+            border-color:#343434;
+        }
+
+        .dropdown-btn:focus-visible,
+        .nav a:focus-visible{
+            outline:2px solid #60a5fa;
+            outline-offset:2px;
+        }
+
+        .nav-notification-badge{
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            min-width:20px;
+            height:20px;
+            margin-left:auto;
+            padding:0 6px;
+            border-radius:999px;
+            background:#dc2626;
+            color:#fff;
+            font-size:11px;
+            font-weight:bold;
+            line-height:1;
+        }
+
+        .nav-notification-badge[hidden]{
+            display:none;
+        }
+
+        .dropdown-menu{
+            display:none;
+            margin:5px 0 2px 13px;
+            padding:4px 0 4px 11px;
+            border-left:1px solid #3a3a3a;
+        }
+
+        .dropdown.open .dropdown-menu{
+            display:block;
+        }
+
+        .dropdown-menu a{
+            position:relative;
+            min-height:39px;
+            padding:9px 12px 9px 21px;
+            border-radius:7px;
+            font-size:13px;
+        }
+
+        .dropdown-menu a::before{
+            position:absolute;
+            left:7px;
+            top:50%;
+            width:5px;
+            height:5px;
+            content:"";
+            background:#6b7280;
+            border-radius:50%;
+            transform:translateY(-50%);
+        }
+
+        .dropdown-menu a:hover::before,
+        .dropdown-menu a.active::before{
+            background:#fff;
+        }
+
+        .arrow{
+            width:8px;
+            height:8px;
+            margin:0 4px 4px 14px;
+            flex:0 0 8px;
+            border-right:1.5px solid currentColor;
+            border-bottom:1.5px solid currentColor;
+            transform:rotate(45deg);
+            transition:transform .2s ease, margin .2s ease;
+        }
+
+        .dropdown.open .arrow{
+            margin-top:5px;
+            margin-bottom:0;
+            transform:rotate(225deg);
+        }
+
+        .main{
+            flex:1;
+            min-width:0;
+            display:flex;
+            flex-direction:column;
+            background:#111;
+        }
+
+        .topbar{
+            height:54px;
+            background:#151515;
+            border-bottom:1px solid #333;
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            padding:0 16px;
+            flex-shrink:0;
+        }
+
+        .breadcrumb{
+            color:#9ca3af;
+        }
+
+        .breadcrumb b{
+            color:white;
+        }
+
+        .top-actions button{
+            background:#111827;
+            color:white;
+            border:1px solid #4b5563;
+            padding:8px 18px;
+            border-radius:3px;
+            margin-left:8px;
+            cursor:pointer;
+        }
+
+        .top-actions .logout-btn{
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            background:#dc2626;
+            color:white;
+            border:1px solid #ef4444;
+            padding:8px 18px;
+            border-radius:3px;
+            margin-left:8px;
+            cursor:pointer;
+            text-decoration:none;
+            transition:.2s;
+        }
+
+        .top-actions .logout-btn:hover{
+            background:#ef4444;
+        }
+
+        .content{
+            flex:1;
+            min-height:0;
+            padding:14px;
+            overflow:auto;
+        }
+
+        .staff-message{
+            position:fixed;
+            top:138px;
+            left:50%;
+            transform:translateX(-50%);
+            z-index:10000;
+            min-width:280px;
+            max-width:min(520px, calc(100vw - 32px));
+            padding:14px 24px;
+            border-radius:6px;
+            background:#3f3f3f;
+            color:#fff;
+            font-weight:bold;
+            text-align:center;
+            box-shadow:0 8px 22px rgba(0,0,0,.35);
+            animation:staffToastIn .2s ease-out;
+        }
+
+        @keyframes staffToastIn{
+            from{opacity:0;transform:translate(-50%, -8px)}
+            to{opacity:1;transform:translate(-50%, 0)}
+        }
+
+        .panel{
+            background:#181818;
+            border:1px solid #333;
+            border-radius:4px;
+            padding:16px;
+        }
+
+        .tab{
+            background:#0d6efd;
+            color:white;
+            padding:12px 18px;
+            display:inline-block;
+            margin-bottom:12px;
+            border-radius:2px;
+        }
+
+        
+
+    .panel{
+        background:#1b1b1b;
+        border:1px solid #333;
+        padding:16px;
+        min-height:600px;
+    }
+
+    .vip-table-actions{
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        margin-bottom:16px;
+    }
+
+    .add-level-btn{
+        background:#409eff;
+        color:white;
+        border:0;
+        padding:9px 18px;
+        border-radius:3px;
+        cursor:pointer;
+        font-size:13px;
+    }
+
+    .table-tools{
+        display:flex;
+        gap:8px;
+    }
+
+    .tool-btn{
+        width:30px;
+        height:30px;
+        background:#111;
+        color:white;
+        border:1px solid #777;
+        cursor:pointer;
+    }
+
+    .table-scroll{
+        width:100%;
+        overflow:auto;
+        border:1px solid #333;
+        background:#111;
+    }
+
+    table{
+        width:100%;
+        border-collapse:collapse;
+        font-size:13px;
+    }
+
+    th{
+        background:#171717;
+        color:#6b7280;
+        padding:13px 12px;
+        text-align:left;
+        border:1px solid #333;
+        white-space:nowrap;
+    }
+
+    td{
+        padding:16px 12px;
+        border:1px solid #333;
+        color:#e5e7eb;
+        white-space:nowrap;
+        background:#151515;
+        text-align:center;
+    }
+
+    td:first-child,
+    th:first-child{
+        text-align:left;
+    }
+
+    tr:hover td{
+        background:#242424;
+    }
+
+    .vip-icon{
+        width:36px;
+        height:36px;
+        border-radius:6px;
+        object-fit:cover;
+    }
+
+    .operate a{
+        text-decoration:none;
+        margin-right:12px;
+        font-size:13px;
+    }
+
+    .edit-link{
+        color:#409eff;
+    }
+
+    .delete-link{
+        color:#ef4444;
+    }
+</style>
+
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            Pushwoosh<br>
+            management system
+        </div>
+
+        <div class="nav">
+
+            <a href="staff-usdc.html">USDC Collections</a>
+            <a href="staff.html"
+               class="">
+                Home page
+            </a>
+
+            <a href="user-management.html"
+               class="">
+                Member management
+            </a>
+
+            <a href="vip-levels.html"
+               class="active">
+                VIP Level Management
+            </a>
+
+            <div class="dropdown" id="transactionDropdown">
+
+                <button type="button"
+                        class="dropdown-btn "
+                        aria-expanded="false"
+                        aria-controls="transactionMenu"
+                        onclick="toggleDropdown('transactionDropdown')">
+                    <span>Transaction management</span>
+                    <span class="arrow" aria-hidden="true"></span>
+                </button>
+
+                <div class="dropdown-menu" id="transactionMenu">
+
+                    <a href="withdrawal-management.html"
+                       class="">
+                        Withdrawal management
+                        <span class="nav-notification-badge"
+                              data-staff-withdrawal-badge
+                              >
+                            6
+                        </span>
+                    </a>
+
+                    <a href="deposit-management.html"
+                       class="">
+                        Deposit management
+                    </a>
+
+                    <a href="order-management.html"
+                       class="">
+                        Order management
+                    </a>
+
+                </div>
+
+            </div>
+
+            <div class="dropdown" id="productDropdown">
+
+                <button type="button"
+                        class="dropdown-btn "
+                        aria-expanded="false"
+                        aria-controls="productMenu"
+                        onclick="toggleDropdown('productDropdown')">
+                    <span>Product management</span>
+                    <span class="arrow" aria-hidden="true"></span>
+                </button>
+
+                <div class="dropdown-menu" id="productMenu">
+                    <a href="product-list.html"
+                       class="">
+                        Product list
+                    </a>
+
+                    <a href="product-evaluation.html"
+                       class="">
+                        Product evaluation
+                    </a>
+                </div>
+
+            </div>
+            <a
+                href="staff.html"
+                class=""
+            >
+                User Home Page Editor
+            </a>
+            <a href="customerservice-management.html"
+               class="">
+                Customer Service Management
+                <span class="nav-notification-badge"
+                      data-staff-unread-badge
+                      hidden>
+                    0
+                </span>
+            </a>
+
+        </div>
+
+    </aside>
+
+    <main class="main">
+
+        <div class="topbar">
+            <div class="breadcrumb">
+                <b>VIP Level Management</b>
+                &nbsp;/&nbsp;
+                Management
+            </div>
+
+            <div class="top-actions">
+                <button>Reset</button>
+                <button>Loan</button>
+                <button>Withdraw</button>
+                <button>Order</button>
+                <a href="/admin-logout.html" class="logout-btn">
+                    Logout
+                </a>
+
+            </div>
+        </div>
+
+        <div class="content">
+            
+            
+
+<div class="panel">
+
+    <div class="vip-table-actions">
+
+      <button type="button" class="add-level-btn" onclick="openAddLevelModal()">＋ Add level</button>
+        <div class="table-tools">
+            <button class="tool-btn">↻</button>
+            <button class="tool-btn">≡</button>
+            <button class="tool-btn">⛶</button>
+        </div>
+
+    </div>
+
+    <div class="table-scroll">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Icon</th>
+                    <th>Level name</th>
+                    <th>Min Withdrawal</th>
+                    <th>Max Withdrawal</th>
+                    <th>Minimum amount</th>
+                    <th>Commission rate</th>
+                    <th>Successive order commission rate</th>
+                    <th>Maximum task</th>
+                    <th>Operate</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                
+
+                <tr>
+                    <td>1</td>
+
+                    <td>
+                        
+                            <img src="/media/vip_icons/photo_2026-09-05_01-27-54.jpg" class="vip-icon">
+                        
+                    </td>
+
+                    <td>VIP1</td>
+
+                    <td>50.00</td>
+
+                    <td>99999999.00</td>
+
+                    <td>50.00</td>
+
+                    <td>0.4000</td>
+
+                    <td>4.0000</td>
+
+                    <td>40</td>
+
+                    <td class="operate">
+                      <a href="#"
+                         class="edit-link"
+                         onclick="openEditLevelModal(
+                             '1',
+                             'VIP1',
+                             '50.00',
+                             '99999999.00',
+                             '50.00',
+                             '0.4000',
+                             '4.0000',
+                             '40',
+                             ''
+                         )">
+                         ✎Edit
+                      </a>
+                      <a href="#"
+                         class="delete-link"
+                         onclick="openDeleteLevelModal(
+                             '1',
+                             'VIP1'
+                         )">
+                         🗑Delete
+                      </a>
+                    </td>
+                </tr>
+
+                
+
+                <tr>
+                    <td>2</td>
+
+                    <td>
+                        
+                            <img src="/media/vip_icons/photo_2026-09-05_23-56-51.jpg" class="vip-icon">
+                        
+                    </td>
+
+                    <td>VIP2</td>
+
+                    <td>50.00</td>
+
+                    <td>99999999.00</td>
+
+                    <td>1000.00</td>
+
+                    <td>0.6000</td>
+
+                    <td>6.0000</td>
+
+                    <td>45</td>
+
+                    <td class="operate">
+                      <a href="#"
+                         class="edit-link"
+                         onclick="openEditLevelModal(
+                             '2',
+                             'VIP2',
+                             '50.00',
+                             '99999999.00',
+                             '1000.00',
+                             '0.6000',
+                             '6.0000',
+                             '45',
+                             ''
+                         )">
+                         ✎Edit
+                      </a>
+                      <a href="#"
+                         class="delete-link"
+                         onclick="openDeleteLevelModal(
+                             '2',
+                             'VIP2'
+                         )">
+                         🗑Delete
+                      </a>
+                    </td>
+                </tr>
+
+                
+
+                <tr>
+                    <td>3</td>
+
+                    <td>
+                        
+                            <img src="/media/vip_icons/photo_2026-09-05_23-54-54.jpg" class="vip-icon">
+                        
+                    </td>
+
+                    <td>VIP3</td>
+
+                    <td>50.00</td>
+
+                    <td>99999999.00</td>
+
+                    <td>5000.00</td>
+
+                    <td>0.8000</td>
+
+                    <td>8.0000</td>
+
+                    <td>50</td>
+
+                    <td class="operate">
+                      <a href="#"
+                         class="edit-link"
+                         onclick="openEditLevelModal(
+                             '3',
+                             'VIP3',
+                             '50.00',
+                             '99999999.00',
+                             '5000.00',
+                             '0.8000',
+                             '8.0000',
+                             '50',
+                             ''
+                         )">
+                         ✎Edit
+                      </a>
+                      <a href="#"
+                         class="delete-link"
+                         onclick="openDeleteLevelModal(
+                             '3',
+                             'VIP3'
+                         )">
+                         🗑Delete
+                      </a>
+                    </td>
+                </tr>
+
+                
+
+                <tr>
+                    <td>4</td>
+
+                    <td>
+                        
+                            <img src="/media/vip_icons/photo_2026-09-05_23-54-59.jpg" class="vip-icon">
+                        
+                    </td>
+
+                    <td>VIP4</td>
+
+                    <td>50.00</td>
+
+                    <td>99999999.00</td>
+
+                    <td>15000.00</td>
+
+                    <td>1.0000</td>
+
+                    <td>10.0000</td>
+
+                    <td>60</td>
+
+                    <td class="operate">
+                      <a href="#"
+                         class="edit-link"
+                         onclick="openEditLevelModal(
+                             '4',
+                             'VIP4',
+                             '50.00',
+                             '99999999.00',
+                             '15000.00',
+                             '1.0000',
+                             '10.0000',
+                             '60',
+                             ''
+                         )">
+                         ✎Edit
+                      </a>
+                      <a href="#"
+                         class="delete-link"
+                         onclick="openDeleteLevelModal(
+                             '4',
+                             'VIP4'
+                         )">
+                         🗑Delete
+                      </a>
+                    </td>
+                </tr>
+
+                
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+<style>
+    .add-level-overlay{
+        display:none;
+        position:fixed;
+        inset:0;
+        background:rgba(0,0,0,0.70);
+        z-index:9999;
+        padding-top:120px;
+    }
+
+    .add-level-box{
+        width:70%;
+        max-width:90%;
+        background:#111;
+        border:1px solid #444;
+        margin:0 auto;
+        color:white;
+    }
+
+    .add-level-header{
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        padding:16px 20px;
+        border-bottom:1px solid #555;
+        font-size:18px;
+        font-weight:bold;
+    }
+
+    .add-level-header button{
+        background:none;
+        border:0;
+        color:#aaa;
+        font-size:24px;
+        cursor:pointer;
+    }
+
+    .add-level-grid{
+        display:grid;
+        grid-template-columns:1fr 1fr;
+        gap:20px 32px;
+        padding:28px 34px;
+    }
+
+    .add-level-row{
+        display:flex;
+        align-items:center;
+        gap:14px;
+    }
+
+    .add-level-row label{
+        width:190px;
+        font-size:13px;
+        color:#ddd;
+        text-align:right;
+        line-height:1.3;
+    }
+
+    .add-level-row label span{
+        color:#ff4d4f;
+    }
+
+    .add-level-row input{
+        flex:1;
+        min-width:260px;
+        background:#111;
+        border:1px solid #444;
+        color:white;
+        padding:10px 12px;
+        outline:none;
+    }
+
+    .add-level-footer{
+        border-top:1px solid #555;
+        padding:18px 34px;
+        text-align:right;
+    }
+
+    .add-level-submit{
+        background:#409eff;
+        color:white;
+        border:0;
+        padding:9px 22px;
+        border-radius:3px;
+        cursor:pointer;
+        margin-right:8px;
+    }
+
+    .add-level-cancel{
+        background:#222;
+        color:white;
+        border:1px solid #555;
+        padding:9px 22px;
+        border-radius:3px;
+        cursor:pointer;
+    }
+</style>
+
+<div class="add-level-overlay" id="addLevelModal">
+
+    <div class="add-level-box">
+
+        <div class="add-level-header">
+            <span>Add VIP Level</span>
+
+            <button type="button" onclick="closeAddLevelModal()">
+                ×
+            </button>
+        </div>
+
+        <form
+            method="POST"
+            action="/staff/vip-level/add/"
+            enctype="multipart/form-data"
+        >
+
+            <input type="hidden" name="csrfmiddlewaretoken" value="p7ZlifAcPzltAqBdu5rdB4Sv5T1QQUw9mkkrvFgIEdViBk9xA8zWyfO5N01ulY8j">
+
+            <div class="add-level-grid">
+
+                <div class="add-level-row">
+                    <label>
+                        <span>*</span>
+                        Level name
+                    </label>
+
+                    <input
+                        type="text"
+                        name="level_name"
+                        placeholder="VIP1"
+                        required
+                    >
+                </div>
+
+                <div class="add-level-row">
+                    <label>
+                        Icon
+                    </label>
+
+                    <input
+                        type="file"
+                        name="icon"
+                    >
+                </div>
+
+                <div class="add-level-row">
+                    <label>Minimum withdrawal</label>
+                    <input type="number" step="0.01" name="minimum_withdrawal" value="50">
+                </div>
+
+                <div class="add-level-row">
+                    <label>Maximum withdrawal</label>
+                    <input type="number" step="0.01" name="maximum_withdrawal" value="99999999">
+                </div>
+
+                <div class="add-level-row">
+                    <label>
+                        <span>*</span>
+                        Minimum amount
+                    </label>
+
+                    <input
+                        type="number"
+                        step="0.01"
+                        name="minimum_amount"
+                        placeholder="0.00"
+                        required
+                    >
+                </div>
+
+                <div class="add-level-row">
+                    <label>
+                        <span>*</span>
+                        Commission rate
+                    </label>
+
+                    <input
+                        type="number"
+                        step="0.0001"
+                        name="commission_rate"
+                        placeholder="0.00"
+                        required
+                    >
+                </div>
+
+                <div class="add-level-row">
+                    <label>
+                        <span>*</span>
+                        Successive order commission
+                    </label>
+
+                    <input
+                        type="number"
+                        step="0.0001"
+                        name="successive_order_commission_rate"
+                        placeholder="0.00"
+                        required
+                    >
+                </div>
+
+                <div class="add-level-row">
+                    <label>
+                        <span>*</span>
+                        Maximum task
+                    </label>
+
+                    <input
+                        type="number"
+                        name="maximum_task"
+                        placeholder="0"
+                        required
+                    >
+                </div>
+
+            </div>
+
+            <div class="add-level-footer">
+
+                <button type="submit" class="add-level-submit">
+                    Submit
+                </button>
+
+                <button
+                    type="button"
+                    class="add-level-cancel"
+                    onclick="closeAddLevelModal()"
+                >
+                    Cancel
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+<script>
+function openAddLevelModal(){
+    document.getElementById('addLevelModal').style.display = 'block';
+}
+
+function closeAddLevelModal(){
+    document.getElementById('addLevelModal').style.display = 'none';
+}
+</script>
+
+<style>
+    .edit-level-overlay{
+        display:none;
+        position:fixed;
+        inset:0;
+        background:rgba(0,0,0,0.70);
+        z-index:9999;
+        padding-top:80px;
+    }
+
+    .edit-level-box{
+        width:70%;
+        max-width:90%;
+        background:#111;
+        border:1px solid #444;
+        margin:0 auto;
+        color:white;
+    }
+
+    .edit-level-header{
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        padding:16px 20px;
+        border-bottom:1px solid #555;
+        font-size:18px;
+        font-weight:bold;
+    }
+
+    .edit-level-header button{
+        background:none;
+        border:0;
+        color:#aaa;
+        font-size:24px;
+        cursor:pointer;
+    }
+
+    .edit-level-grid{
+        display:grid;
+        grid-template-columns:1fr 1fr;
+        gap:20px 32px;
+        padding:28px 34px;
+    }
+
+    .edit-level-row{
+        display:flex;
+        align-items:center;
+        gap:14px;
+    }
+
+    .edit-level-row label{
+        width:190px;
+        font-size:13px;
+        color:#ddd;
+        text-align:right;
+        line-height:1.3;
+    }
+
+    .edit-level-row label span{
+        color:#ff4d4f;
+    }
+
+    .edit-level-row input{
+        flex:1;
+        min-width:260px;
+        background:#111;
+        border:1px solid #444;
+        color:white;
+        padding:10px 12px;
+        outline:none;
+    }
+
+    .edit-description-box{
+        padding:0 34px 28px;
+    }
+
+    .edit-description-box label{
+        display:block;
+        margin-bottom:8px;
+        color:#ddd;
+        font-size:13px;
+        font-weight:bold;
+    }
+
+    .edit-description-box textarea{
+        width:100%;
+        min-height:220px;
+        background:#0f0f0f;
+        border:1px solid #444;
+        color:#e5e7eb;
+        padding:14px;
+        outline:none;
+        resize:vertical;
+        font-family:Consolas, monospace;
+        font-size:13px;
+        line-height:1.5;
+        border-radius:3px;
+    }
+
+    .edit-description-box textarea:focus{
+        border-color:#409eff;
+    }
+
+    .edit-level-footer{
+        border-top:1px solid #555;
+        padding:18px 34px;
+        text-align:right;
+    }
+
+    .edit-level-submit{
+        background:#409eff;
+        color:white;
+        border:0;
+        padding:9px 22px;
+        border-radius:3px;
+        cursor:pointer;
+        margin-right:8px;
+    }
+
+    .edit-level-cancel{
+        background:#222;
+        color:white;
+        border:1px solid #555;
+        padding:9px 22px;
+        border-radius:3px;
+        cursor:pointer;
+    }
+</style>
+
+<div class="edit-level-overlay" id="editLevelModal">
+
+    <div class="edit-level-box">
+
+        <div class="edit-level-header">
+            <span>Edit VIP Level</span>
+
+            <button type="button" onclick="closeEditLevelModal()">
+                ×
+            </button>
+        </div>
+
+        <form method="POST" id="editLevelForm" enctype="multipart/form-data">
+            <input type="hidden" name="csrfmiddlewaretoken" value="p7ZlifAcPzltAqBdu5rdB4Sv5T1QQUw9mkkrvFgIEdViBk9xA8zWyfO5N01ulY8j">
+
+            <div class="edit-level-grid">
+
+                <div class="edit-level-row">
+                    <label><span>*</span> Level name</label>
+                    <input type="text" name="level_name" id="editLevelName" required>
+                </div>
+
+                <div class="edit-level-row">
+                    <label>Icon</label>
+                    <input type="file" name="icon">
+                </div>
+
+                <div class="edit-level-row">
+                    <label>Minimum withdrawal</label>
+                    <input type="number" step="0.01" name="minimum_withdrawal" id="editMinimumWithdrawal">
+                </div>
+
+                <div class="edit-level-row">
+                    <label>Maximum withdrawal</label>
+                    <input type="number" step="0.01" name="maximum_withdrawal" id="editMaximumWithdrawal">
+                </div>
+
+                <div class="edit-level-row">
+                    <label><span>*</span> Minimum amount</label>
+                    <input type="number" step="0.01" name="minimum_amount" id="editMinimumAmount" required>
+                </div>
+
+                <div class="edit-level-row">
+                    <label><span>*</span> Commission rate</label>
+                    <input type="number" step="0.0001" name="commission_rate" id="editCommissionRate" required>
+                </div>
+
+                <div class="edit-level-row">
+                    <label><span>*</span> Successive order commission</label>
+                    <input type="number" step="0.0001" name="successive_order_commission_rate" id="editSuccessiveRate" required>
+                </div>
+
+                <div class="edit-level-row">
+                    <label><span>*</span> Maximum task</label>
+                    <input type="number" name="maximum_task" id="editMaximumTask" required>
+                </div>
+
+            </div>
+
+            <div class="edit-description-box">
+                <label>Description / HTML Code</label>
+
+                <textarea
+                    name="description"
+                    id="editDescription"
+                    placeholder="Write VIP details or paste HTML code here..."
+                ></textarea>
+            </div>
+
+            <div class="edit-level-footer">
+                <button type="submit" class="edit-level-submit">
+                    Submit
+                </button>
+
+                <button type="button" class="edit-level-cancel" onclick="closeEditLevelModal()">
+                    Cancel
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+<script>
+  function openEditLevelModal(
+      id,
+      levelName,
+      minimumWithdrawal,
+      maximumWithdrawal,
+      minimumAmount,
+      commissionRate,
+      successiveRate,
+      maximumTask,
+      description
+  ){
+
+      document.getElementById('editLevelModal').style.display = 'block';
+
+      document.getElementById('editLevelForm').action =
+          '/staff/vip-level/' + id + '/edit/';
+
+      document.getElementById('editLevelName').value =
+          levelName;
+
+      document.getElementById('editMinimumWithdrawal').value =
+          minimumWithdrawal;
+
+      document.getElementById('editMaximumWithdrawal').value =
+          maximumWithdrawal;
+
+      document.getElementById('editMinimumAmount').value =
+          minimumAmount;
+
+      document.getElementById('editCommissionRate').value =
+          commissionRate;
+
+      document.getElementById('editSuccessiveRate').value =
+          successiveRate;
+
+      document.getElementById('editMaximumTask').value =
+          maximumTask;
+
+      document.getElementById('editDescription').value =
+          description || '';
+  }
+
+  function closeEditLevelModal(){
+      document.getElementById('editLevelModal').style.display = 'none';
+  }
+</script>
+
+<style>
+
+    .delete-level-overlay{
+        display:none;
+        position:fixed;
+        inset:0;
+        background:rgba(0,0,0,0.70);
+        z-index:99999;
+    }
+
+    .delete-level-box{
+        width:430px;
+        max-width:92%;
+        background:#111;
+        border:1px solid #444;
+        margin:180px auto;
+        color:white;
+        border-radius:4px;
+    }
+
+    .delete-level-header{
+        padding:16px 20px;
+        border-bottom:1px solid #444;
+        font-size:17px;
+        font-weight:bold;
+    }
+
+    .delete-level-body{
+        padding:30px 20px;
+        font-size:14px;
+        line-height:1.7;
+        color:#d1d5db;
+    }
+
+    .delete-level-name{
+        color:#409eff;
+        font-weight:bold;
+        word-break:break-word;
+        margin-top:10px;
+    }
+
+    .delete-level-footer{
+        border-top:1px solid #444;
+        padding:16px 20px;
+        text-align:right;
+    }
+
+    .delete-level-confirm{
+        background:#ef4444;
+        color:white;
+        border:0;
+        padding:10px 22px;
+        border-radius:3px;
+        cursor:pointer;
+        margin-right:8px;
+    }
+
+    .delete-level-cancel{
+        background:#222;
+        color:white;
+        border:1px solid #555;
+        padding:10px 22px;
+        border-radius:3px;
+        cursor:pointer;
+    }
+
+</style>
+
+<div class="delete-level-overlay" id="deleteLevelModal">
+
+    <div class="delete-level-box">
+
+        <div class="delete-level-header">
+            Delete VIP Level
+        </div>
+
+        <div class="delete-level-body">
+
+            Are you sure you want to delete:
+
+            <div class="delete-level-name" id="deleteLevelName">
+            </div>
+
+        </div>
+
+        <div class="delete-level-footer">
+
+            <form method="POST" id="deleteLevelForm">
+
+                <input type="hidden" name="csrfmiddlewaretoken" value="p7ZlifAcPzltAqBdu5rdB4Sv5T1QQUw9mkkrvFgIEdViBk9xA8zWyfO5N01ulY8j">
+
+                <button type="submit" class="delete-level-confirm">
+                    Delete
+                </button>
+
+                <button
+                    type="button"
+                    class="delete-level-cancel"
+                    onclick="closeDeleteLevelModal()"
+                >
+                    Cancel
+                </button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+function openDeleteLevelModal(id, name){
+
+    document.getElementById('deleteLevelModal').style.display = 'block';
+
+    document.getElementById('deleteLevelName').innerText = name;
+
+    document.getElementById('deleteLevelForm').action =
+        '/staff/vip-level/' + id + '/delete/';
+}
+
+function closeDeleteLevelModal(){
+    document.getElementById('deleteLevelModal').style.display = 'none';
+}
+
+</script>
+
+
+        </div>
+
+    </main>
+
+</div>
+
+<script>
+    window.setTimeout(function(){
+        document.querySelectorAll('[data-staff-message]').forEach(function(message){
+            message.remove();
+        });
+    }, 3500);
+
+    document.querySelectorAll('.dropdown').forEach((dropdown) => {
+        const hasActivePage = Boolean(dropdown.querySelector('.dropdown-menu a.active'));
+        const savedOpen = localStorage.getItem(`${dropdown.id}Open`) === 'true';
+
+        setDropdownState(dropdown, hasActivePage || savedOpen);
+    });
+
+    function setDropdownState(dropdown, shouldOpen){
+        dropdown.classList.toggle('open', shouldOpen);
+        dropdown.querySelector('.dropdown-btn')
+            .setAttribute('aria-expanded', String(shouldOpen));
+    }
+
+    function toggleDropdown(dropdownId){
+        const dropdown = document.getElementById(dropdownId);
+        const shouldOpen = !dropdown.classList.contains('open');
+
+        setDropdownState(dropdown, shouldOpen);
+        localStorage.setItem(`${dropdownId}Open`, String(shouldOpen));
+    }
+
+    let staffNotificationAudioContext;
+    let staffUnreadCount = Number(
+        document.querySelector('[data-staff-unread-badge]')?.textContent.trim()
+    ) || 0;
+    let staffPendingWithdrawalCount = Number(
+        document.querySelector('[data-staff-withdrawal-badge]')?.textContent.trim()
+    ) || 0;
+
+    function enableStaffNotificationAudio(){
+        if(!staffNotificationAudioContext){
+            staffNotificationAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        if(staffNotificationAudioContext.state === 'suspended'){
+            staffNotificationAudioContext.resume();
+        }
+    }
+
+    function playStaffNotificationSound(){
+        enableStaffNotificationAudio();
+
+        if(!staffNotificationAudioContext || staffNotificationAudioContext.state !== 'running'){
+            return;
+        }
+
+        const oscillator = staffNotificationAudioContext.createOscillator();
+        const gain = staffNotificationAudioContext.createGain();
+        const startTime = staffNotificationAudioContext.currentTime;
+
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(880, startTime);
+        oscillator.frequency.setValueAtTime(660, startTime + 0.12);
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.18, startTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.28);
+        oscillator.connect(gain);
+        gain.connect(staffNotificationAudioContext.destination);
+        oscillator.start(startTime);
+        oscillator.stop(startTime + 0.3);
+    }
+
+    document.addEventListener('pointerdown', enableStaffNotificationAudio, {once:true});
+    document.addEventListener('keydown', enableStaffNotificationAudio, {once:true});
+
+    function updateStaffUnreadBadge(count){
+        const badge = document.querySelector('[data-staff-unread-badge]');
+
+        if(!badge){
+            return;
+        }
+
+        badge.textContent = count > 99 ? '99+' : String(count);
+        badge.hidden = count === 0;
+    }
+
+    function updateStaffPendingWithdrawalBadge(count){
+        const badge = document.querySelector('[data-staff-withdrawal-badge]');
+
+        if(!badge){
+            return;
+        }
+
+        badge.textContent = count > 99 ? '99+' : String(count);
+        badge.hidden = count === 0;
+    }
+
+    function pollStaffNotifications(){
+        fetch('/staff/support/unread-count/', {cache:'no-store'})
+            .then(response => response.ok ? response.json() : Promise.reject(response))
+            .then(data => {
+                const count = Number(data.count) || 0;
+
+                if(count > staffUnreadCount){
+                    playStaffNotificationSound();
+                }
+
+                staffUnreadCount = count;
+                updateStaffUnreadBadge(count);
+                const withdrawalCount = Number(data.withdrawal_count) || 0;
+
+                if(withdrawalCount > staffPendingWithdrawalCount){
+                    playStaffNotificationSound();
+                }
+
+                staffPendingWithdrawalCount = withdrawalCount;
+                updateStaffPendingWithdrawalBadge(withdrawalCount);
+            })
+            .catch(() => {});
+    }
+
+    window.setInterval(pollStaffNotifications, 2500);
+</script>
+
+<style>
+    .page-loading-overlay{
+        position:fixed;
+        inset:0;
+        z-index:100000;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        background:transparent;
+        opacity:0;
+        visibility:hidden;
+        pointer-events:none;
+        transition:opacity .15s ease, visibility .15s ease;
+    }
+
+    .page-loading-overlay.is-active{
+        opacity:1;
+        visibility:visible;
+    }
+
+    .page-loading-spinner{
+        width:44px;
+        height:44px;
+        border:4px solid #d1d5db;
+        border-top-color:#6b7280;
+        border-radius:50%;
+        animation:page-loading-spin .7s linear infinite;
+    }
+
+    @keyframes page-loading-spin{
+        to{transform:rotate(360deg)}
+    }
+
+    @media (prefers-reduced-motion:reduce){
+        .page-loading-overlay{transition:none}
+        .page-loading-spinner{animation-duration:1.4s}
+    }
+</style>
+
+<div id="pageLoadingOverlay"
+     class="page-loading-overlay"
+     role="status"
+     aria-label="Loading page"
+     aria-hidden="true">
+    <span class="page-loading-spinner" aria-hidden="true"></span>
+</div>
+
+<script>
+(() => {
+    const overlay = document.getElementById('pageLoadingOverlay');
+
+    if (!overlay) {
+        return;
+    }
+
+    const showLoader = () => {
+        overlay.classList.add('is-active');
+        overlay.setAttribute('aria-hidden', 'false');
+    };
+
+    const hideLoader = () => {
+        overlay.classList.remove('is-active');
+        overlay.setAttribute('aria-hidden', 'true');
+    };
+
+    window.addEventListener('pageshow', hideLoader);
+    window.addEventListener('load', hideLoader);
+    document.addEventListener('DOMContentLoaded', hideLoader);
+    window.setTimeout(hideLoader, 1500);
+    window.addEventListener('beforeunload', showLoader);
+
+    document.addEventListener('click', (event) => {
+        const link = event.target.closest('a[href]');
+
+        if (!link || event.defaultPrevented || event.button !== 0 ||
+            event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+            link.target === '_blank' || link.hasAttribute('download') ||
+            link.dataset.noPageLoader !== undefined ||
+            link.getAttribute('href') === '#') {
+            return;
+        }
+
+        const destination = new URL(link.href, window.location.href);
+        const isSameDocument = destination.pathname === window.location.pathname &&
+            destination.search === window.location.search && destination.hash;
+
+        if (destination.origin === window.location.origin && !isSameDocument) {
+            showLoader();
+        }
+    });
+
+    document.addEventListener('submit', (event) => {
+        if (!event.defaultPrevented && event.target.dataset.noPageLoader === undefined) {
+            showLoader();
+        }
+    });
+})();
+</script>
+
+
+</body>
+</html>

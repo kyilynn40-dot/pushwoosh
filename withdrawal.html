@@ -1,0 +1,1319 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Withdraw</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
+    <link rel="dns-prefetch" href="//res.cloudinary.com">
+
+    <style>
+        *{
+            box-sizing:border-box;
+        }
+
+        body{
+            margin:0;
+            font-family:Arial, sans-serif;
+            background:#f5f7fb;
+            color:#111827;
+        }
+
+        .app{
+            max-width:430px;
+            margin:0 auto;
+            min-height:100vh;
+            background:white;
+            padding-bottom:90px;
+            position:relative;
+        }
+
+        .content{
+            padding:14px 16px;
+        }
+
+        .bottom-nav{
+            position:fixed;
+            bottom:0;
+            left:50%;
+            transform:translateX(-50%);
+            width:100%;
+            max-width:430px;
+            height:78px;
+            background:white;
+            border-top:1px solid #e5e7eb;
+            display:flex;
+            justify-content:space-around;
+            align-items:center;
+            z-index:100;
+        }
+
+        .nav-item{
+            text-align:center;
+            font-size:12px;
+            color:#777;
+            text-decoration:none;
+            width:20%;
+            transition:.2s;
+        }
+
+        .nav-item.active{
+            color:#0da34e;
+            font-weight:bold;
+        }
+
+        .nav-icon-img{
+            width:38px;
+            height:38px;
+            object-fit:contain;
+            margin:0 auto 4px;
+            display:block;
+        }
+
+        .nav-icon-wrap{
+            position:relative;
+            display:block;
+            width:38px;
+            height:38px;
+            margin:0 auto 4px;
+        }
+
+        .nav-icon-wrap .nav-icon-img{
+            margin:0;
+        }
+
+        .message-count-badge{
+            position:absolute;
+            top:-5px;
+            right:-4px;
+            min-width:20px;
+            height:20px;
+            padding:0 5px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            color:#fff;
+            background:#ef4444;
+            border:2px solid #fff;
+            border-radius:999px;
+            font-size:10px;
+            font-weight:800;
+            line-height:1;
+            box-shadow:0 2px 5px rgba(0,0,0,.2);
+        }
+
+        .order-center{
+            margin-top:-38px;
+        }
+
+        .order-circle{
+            width:78px;
+            height:78px;
+            border-radius:50%;
+            background:white;
+            margin:0 auto 4px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            border:5px solid #f5f7fb;
+        }
+
+        .order-circle img{
+            width:78px;
+            height:78px;
+            object-fit:contain;
+        }
+
+        .custom-alert{
+            position:fixed;
+            left:50%;
+            top:50%;
+            transform:translate(-50%, -50%);
+            background:#4a4a4a;
+            color:white;
+            padding:14px 26px;
+            border-radius:8px;
+            font-size:14px;
+            z-index:99999;
+            opacity:0;
+            visibility:hidden;
+            transition:.25s ease;
+            box-shadow:0 8px 20px rgba(0,0,0,.18);
+            max-width:82%;
+            text-align:center;
+            line-height:1.4;
+        }
+
+        .custom-alert.show{
+            opacity:1;
+            visibility:visible;
+        }
+
+        .sound-toggle{
+            position:fixed;
+            right:12px;
+            bottom:86px;
+            z-index:1200;
+            padding:9px 12px;
+            border:1px solid #0da34e;
+            border-radius:20px;
+            background:#fff;
+            color:#0da34e;
+            font-size:12px;
+            font-weight:700;
+            box-shadow:0 3px 12px rgb(0 0 0 / 15%);
+        }
+
+        .sound-toggle[hidden]{
+            display:none;
+        }
+
+        .wallet-stats[hidden]{
+            display:none !important;
+        }
+
+        
+    .content{
+        padding:0 !important;
+        background:#f5f6f8;
+        min-height:100vh;
+    }
+
+    .withdraw-topbar{
+        height:56px;
+        background:#000;
+        color:white;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        position:relative;
+        font-size:18px;
+        font-weight:bold;
+    }
+
+    .back-btn{
+        position:absolute;
+        left:16px;
+        color:white;
+        text-decoration:none;
+        font-size:32px;
+        line-height:1;
+    }
+
+    .withdraw-page{
+        padding:16px 10px 90px;
+    }
+
+    .wallet-card{
+        background:linear-gradient(135deg,#0da34e,#0f9549);
+        color:white;
+        border-radius:14px;
+        padding:20px 16px;
+        margin-bottom:20px;
+        position:relative;
+        overflow:hidden;
+        box-shadow:0 10px 24px rgba(13,163,78,.25);
+    }
+
+    .wallet-card::before{
+        content:'';
+        position:absolute;
+        left:-40px;
+        top:30px;
+        width:180px;
+        height:180px;
+        border-radius:50%;
+        background:rgba(255,255,255,0.08);
+    }
+
+    .wallet-card::after{
+        content:'';
+        position:absolute;
+        right:-50px;
+        bottom:-50px;
+        width:170px;
+        height:170px;
+        border-radius:50%;
+        background:rgba(255,255,255,0.06);
+    }
+
+    .wallet-title{
+        font-weight:bold;
+        margin-bottom:8px;
+        position:relative;
+        z-index:2;
+        font-size:14px;
+    }
+
+    .wallet-amount{
+        font-size:30px;
+        font-weight:bold;
+        margin-bottom:16px;
+        position:relative;
+        z-index:2;
+    }
+
+    .wallet-amount span{
+        font-size:12px;
+        font-weight:normal;
+    }
+
+    .wallet-amount #withdrawWalletBalance{
+        font-size:32px;
+        font-weight:900;
+    }
+
+    @media (max-width:380px){
+        .wallet-amount #withdrawWalletBalance{
+            font-size:27px;
+        }
+    }
+
+    .wallet-tabs{
+        position:relative;
+        z-index:2;
+    }
+
+    .wallet-tabs button{
+        background:transparent;
+        border:1px solid rgba(255,255,255,.7);
+        color:white;
+        padding:6px 10px;
+        border-radius:20px;
+        margin-right:6px;
+        font-size:12px;
+    }
+
+    .wallet-tabs .active{
+        background:white;
+        color:#0da34e;
+        border-color:white;
+        font-weight:bold;
+    }
+
+    .wallet-stats{
+        display:flex;
+        margin-top:16px;
+        position:relative;
+        z-index:2;
+    }
+
+    .wallet-stat{
+        flex:1;
+        border-right:1px solid rgba(255,255,255,.5);
+        padding-right:8px;
+    }
+
+    .wallet-stat:last-child{
+        border-right:0;
+        padding-left:10px;
+    }
+
+    .wallet-stat small{
+        display:block;
+        margin-bottom:8px;
+        opacity:.9;
+    }
+
+    .wallet-stat b{
+        font-size:20px;
+    }
+
+    .section-label{
+        font-weight:bold;
+        font-size:16px;
+        margin:14px 14px 8px;
+    }
+
+    .input-box{
+        height:44px;
+        background:white;
+        display:flex;
+        align-items:center;
+        padding:0 14px;
+        margin-bottom:10px;
+    }
+
+    .input-box input{
+        flex:1;
+        border:0;
+        outline:0;
+        background:transparent;
+        font-size:14px;
+        color:#111827;
+    }
+
+    .input-box input::placeholder{
+        color:#b8bdc6;
+    }
+
+    .method-arrow{
+        margin-left:auto;
+        font-size:28px;
+        color:#333;
+        text-decoration:none;
+        line-height:1;
+    }
+
+    .method-link{
+        flex:1;
+        display:flex;
+        align-items:center;
+        color:#b8bdc6;
+        font-size:14px;
+        text-decoration:none;
+    }
+
+    .method-link.is-set{
+        color:#111827;
+    }
+
+    .all-btn{
+        width:64px;
+        height:32px;
+        background:#000;
+        color:white;
+        border:0;
+        border-radius:7px;
+        font-size:12px;
+        cursor:pointer;
+    }
+
+    .submit-btn{
+        width:100%;
+        height:48px;
+        background:#000;
+        color:white;
+        border:0;
+        border-radius:4px;
+        margin-top:22px;
+        font-size:16px;
+        cursor:pointer;
+    }
+
+    .notice-text{
+        text-align:center;
+        margin-top:16px;
+        font-size:12px;
+        color:#000;
+    }
+
+    .history-row{
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        margin:18px 0 8px;
+        font-weight:bold;
+        font-size:16px;
+    }
+
+    .history-more{
+        color:#000;
+        text-decoration:none;
+        font-size:14px;
+    }
+
+    .message{
+        background:#eaf8f0;
+        color:#087a39;
+        border:1px solid #b8e7cb;
+        padding:10px;
+        border-radius:6px;
+        margin-bottom:12px;
+        text-align:center;
+        font-size:13px;
+    }
+
+    .transfer-record-list{
+        margin-top:12px;
+    }
+
+    .transfer-record-card{
+        background:#ffffff;
+        border-radius:8px;
+        padding:18px 14px;
+        margin-bottom:14px;
+        min-height:98px;
+
+        box-shadow:
+            0 4px 14px rgba(0,0,0,0.02);
+
+        border:1px solid #f3f4f6;
+    }
+
+    .transfer-record-top{
+        display:flex;
+        align-items:flex-start;
+        justify-content:space-between;
+        margin-bottom:12px;
+    }
+
+    .transfer-record-amount{
+        font-size:28px;
+        font-weight:800;
+        color:#000;
+        line-height:1;
+    }
+
+    .transfer-record-amount span{
+        font-size:13px;
+        margin-left:2px;
+    }
+
+    .transfer-record-status{
+        background:#000;
+        color:#fff;
+        padding:5px 12px;
+        border-radius:4px;
+        font-size:12px;
+        font-weight:bold;
+    }
+
+    .transfer-record-id{
+        color:#9ca3af;
+        font-size:13px;
+        margin-bottom:4px;
+    }
+
+    .transfer-record-date{
+        color:#000;
+        font-size:13px;
+    }
+
+    .transfer-record-empty{
+        background:#fff;
+        border-radius:6px;
+        padding:18px;
+        text-align:center;
+        color:#888;
+    }
+
+    </style>
+    <link rel="stylesheet" href="workbench-theme.css">
+</head>
+
+<body>
+
+<div class="app">
+
+    <main class="content">
+        
+
+<div class="withdraw-topbar">
+    <a href="home.html" class="back-btn">‹</a>
+    Withdraw
+</div>
+
+<div class="withdraw-page">
+
+    <div class="wallet-card">
+        <div class="wallet-title">
+            Wallet Account
+        </div>
+
+        <div class="wallet-amount">
+            <span id="withdrawWalletBalance">Loading...</span>
+            <span>USD</span>
+        </div>
+
+        <div class="wallet-tabs" data-wallet-tabs>
+            <button class="active" type="button" data-wallet-tab="today">
+                Todays Earnings
+            </button>
+
+            <button type="button" data-wallet-tab="total">
+                Total Earnings
+            </button>
+        </div>
+
+        <div class="wallet-stats" data-wallet-panel="today">
+            <div class="wallet-stat">
+                <small>Order Revenue</small>
+                <b>0.00</b>
+            </div>
+
+            <div class="wallet-stat">
+                <small>Team</small>
+                <b>0.00</b>
+            </div>
+
+            <div class="wallet-stat">
+                <small>Today Earnings</small>
+                <b>0.00</b>
+            </div>
+        </div>
+        <div class="wallet-stats" data-wallet-panel="total" hidden>
+            <div class="wallet-stat">
+                <small>Order Revenue</small>
+                <b>301.08</b>
+            </div>
+            <div class="wallet-stat">
+                <small>Team</small>
+                <b>0.00</b>
+            </div>
+            <div class="wallet-stat">
+                <small>Total Earnings</small>
+                <b>301.08</b>
+            </div>
+        </div>
+    </div>
+
+    <form method="POST" id="withdrawalForm" data-noPageLoader>
+        <div class="section-label">Withdrawal Method</div>
+        <div class="input-box">
+            <a href="trading-account.html" class="method-link">
+                <span>
+                    Withdrawal Method / Wallet Address
+                    <span id="withdrawWalletAddress" style="display:block;font-size:12px;word-break:break-all;margin-top:5px;">Loading wallet address...</span>
+                </span>
+                <span class="method-arrow" aria-hidden="true">›</span>
+            </a>
+        </div>
+        <div class="section-label">Withdraw Amount</div>
+        <div class="input-box">
+            <input type="number" step="0.01" min="50" name="amount" id="withdrawAmount" placeholder="Minimum $50" required>
+            <button type="button" class="all-btn" onclick="setAllAmount()">ALL</button>
+        </div>
+        <div class="section-label">Transaction Password</div>
+        <div class="input-box">
+            <input type="password" name="transaction_password" id="withdrawTransactionPassword" placeholder="Transaction Password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="submit-btn" id="withdrawSubmitButton">Confirmation Of Withdrawal</button>
+        <p id="withdrawalFormStatus" role="status" aria-live="polite" style="display:none;margin-top:12px;font-size:13px;"></p>
+    </form>
+
+    <div class="notice-text">
+        Withdrawals Will Be Processed Within 1 Hour
+    </div>
+
+    <div class="history-row">
+        <div>Withdrawal History</div>
+
+        <a href="transaction-notice.html?type=withdrawal" class="history-more">
+            More ⊕
+        </a>
+    </div>
+
+    <div class="transfer-record-list" id="withdrawalHistoryList"><div class="transfer-record-empty">Loading withdrawal history...</div></div>
+
+</div>
+
+<script>
+let currentWithdrawBalance = 0;
+
+function setAllAmount() {
+    document.getElementById('withdrawAmount').value = currentWithdrawBalance.toFixed(2);
+}
+
+function setWithdrawalMessage(message, success) {
+    const el = document.getElementById('withdrawalFormStatus');
+    el.textContent = message;
+    el.style.display = 'block';
+    el.style.color = success ? '#16803c' : '#c62828';
+}
+
+function renderWithdrawalHistory(rows) {
+    const list = document.getElementById('withdrawalHistoryList');
+    list.replaceChildren();
+
+    if (!Array.isArray(rows) || rows.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'transfer-record-empty';
+        empty.textContent = 'No withdrawal history.';
+        list.appendChild(empty);
+        return;
+    }
+
+    rows.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'transfer-record-card';
+
+        const top = document.createElement('div');
+        top.className = 'transfer-record-top';
+
+        const amount = document.createElement('div');
+        amount.className = 'transfer-record-amount';
+        amount.textContent = '$' + Number(item.amount).toFixed(2);
+
+        const status = document.createElement('span');
+        status.className = 'transfer-record-status';
+        status.textContent = String(item.status || '');
+        if (item.status === 'Pending') status.style.background = '#d99a16';
+        if (item.status === 'Success') status.style.background = '#16803c';
+        if (item.status === 'Rejected') status.style.background = '#c62828';
+        top.append(amount, status);
+
+        const wallet = document.createElement('div');
+        wallet.className = 'transfer-record-id';
+        wallet.textContent = 'Wallet: ' + String(item.wallet_address || '');
+
+        const date = document.createElement('div');
+        date.className = 'transfer-record-date';
+        const rawDate = String(item.created_at || '');
+        const parsed = rawDate ? new Date(rawDate.replace(' ', 'T') + 'Z') : null;
+        date.textContent = 'Date: ' + (parsed && !Number.isNaN(parsed.getTime())
+            ? parsed.toLocaleString() : rawDate);
+
+        card.append(top, wallet, date);
+
+        if (item.remark) {
+            const remark = document.createElement('div');
+            remark.className = 'transfer-record-date';
+            remark.style.marginTop = '6px';
+            remark.textContent = 'Remark: ' + String(item.remark);
+            card.appendChild(remark);
+        }
+        list.appendChild(card);
+    });
+}
+
+async function loadWithdrawalHistory() {
+    const response = await fetch('/api/withdrawals', {
+        credentials: 'same-origin', cache: 'no-store'
+    });
+    const data = await response.json();
+    if (!response.ok || data.status !== 'success') {
+        throw new Error(data.message || 'Could not load withdrawal history.');
+    }
+    renderWithdrawalHistory(data.withdrawals);
+}
+
+async function loadWithdrawBalance() {
+    try {
+        const response = await fetch('/api/account', {
+            credentials: 'same-origin', cache: 'no-store'
+        });
+        const data = await response.json();
+        if (!response.ok || data.status !== 'success' || !data.account) {
+            throw new Error(data.message || 'Could not load wallet balance.');
+        }
+        const balance = Number(data.account.balance);
+        if (!Number.isFinite(balance)) throw new Error('Invalid wallet balance.');
+
+        currentWithdrawBalance = balance;
+        document.getElementById('withdrawWalletBalance').textContent = balance.toFixed(2);
+        document.getElementById('withdrawWalletAddress').textContent =
+            data.account.wallet_address || 'Not set - tap here to add wallet address';
+    } catch (error) {
+        document.getElementById('withdrawWalletAddress').textContent = 'Unable to load wallet address';
+        console.error('Withdrawal account loading error:', error);
+    }
+}
+
+document.getElementById('withdrawalForm').addEventListener('submit', async event => {
+    event.preventDefault();
+
+    const amountInput = document.getElementById('withdrawAmount');
+    const passwordInput = document.getElementById('withdrawTransactionPassword');
+    const button = document.getElementById('withdrawSubmitButton');
+    const amount = Number(amountInput.value);
+
+    if (!Number.isFinite(amount) || amount < 50) {
+        setWithdrawalMessage('Minimum withdrawal amount is $50. No balance has been deducted.', false);
+        amountInput.focus();
+        return;
+    }
+    if (!passwordInput.value) {
+        setWithdrawalMessage('Please enter your transaction password.', false);
+        passwordInput.focus();
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = 'Submitting...';
+
+    try {
+        const response = await fetch('/api/withdrawals', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                amount: amountInput.value,
+                transaction_password: passwordInput.value
+            })
+        });
+        const data = await response.json();
+        if (!response.ok || data.status !== 'success') {
+            throw new Error(data.message || 'Withdrawal request failed.');
+        }
+
+        setWithdrawalMessage(data.message || 'Withdrawal request submitted successfully.', true);
+        passwordInput.value = '';
+        amountInput.value = '';
+        await loadWithdrawBalance();
+        await loadWithdrawalHistory();
+    } catch (error) {
+        setWithdrawalMessage(error.message || 'Withdrawal request failed.', false);
+    } finally {
+        button.disabled = false;
+        button.textContent = 'Confirmation Of Withdrawal';
+    }
+});
+
+loadWithdrawBalance();
+loadWithdrawalHistory().catch(error => {
+    document.getElementById('withdrawalHistoryList').textContent =
+        error.message || 'Could not load withdrawal history.';
+});
+</script>
+
+
+    </main>
+
+    <nav class="bottom-nav">
+
+        <a href="home.html"
+           class="nav-item ">
+
+            
+                <img src="https://res.cloudinary.com/dkwg2x7qd/image/upload/v1775243799/ohome.0cf9ec80_edaksd.png" class="nav-icon-img" alt="Home" decoding="async">
+            
+
+            Home
+        </a>
+
+        <a href="records.html"
+           class="nav-item ">
+
+            
+                <img src="https://res.cloudinary.com/dkwg2x7qd/image/upload/v1775243799/orecords.44d9036b_pjxc8m.png" class="nav-icon-img" alt="Records" decoding="async">
+            
+
+            Records
+        </a>
+
+        <a href="Order.html"
+           class="nav-item order-center ">
+
+            <div class="order-circle">
+                
+                    <img src="https://res.cloudinary.com/dkwg2x7qd/image/upload/v1775245492/ostarting.8b1ceecf_ko8hha.png" alt="Order" decoding="async">
+                
+            </div>
+
+            Order
+        </a>
+
+        <a href="Messages.html"
+           class="nav-item ">
+
+            <span class="nav-icon-wrap">
+                
+                    <img src="https://res.cloudinary.com/dkwg2x7qd/image/upload/v1775243799/omessages.7280e6e4_ht6fcx.png" class="nav-icon-img" alt="Messages" decoding="async">
+                
+
+                
+                    <span class="message-count-badge" data-notification-badge aria-label="3 unread messages">
+                        3
+                    </span>
+                
+            </span>
+
+            Messages
+        </a>
+
+        <a href="Settings.html"
+           class="nav-item ">
+
+            
+                <img src="https://res.cloudinary.com/dkwg2x7qd/image/upload/v1775243799/oprofile.e21aa036_bkgray.png" class="nav-icon-img" alt="Settings" decoding="async">
+            
+
+            Settings
+        </a>
+
+    </nav>
+
+</div>
+
+<div class="custom-alert" id="customAlertBox"></div>
+
+<button class="sound-toggle" id="soundToggle" type="button">
+    Enable sound
+</button>
+
+<style>
+
+.withdraw-modal-overlay{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.65);
+    z-index:9999;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+}
+
+.withdraw-modal-box{
+    width:310px;
+    background:white;
+    padding:28px 24px 26px;
+    position:relative;
+    border-radius:4px;
+}
+
+.withdraw-modal-close{
+    position:absolute;
+    top:10px;
+    right:14px;
+    background:none;
+    border:0;
+    font-size:28px;
+    cursor:pointer;
+    color:#000;
+}
+
+.withdraw-modal-title{
+    text-align:center;
+    font-size:16px;
+    font-weight:bold;
+    margin-bottom:18px;
+    color:#000;
+}
+
+.withdraw-modal-input{
+    width:100%;
+    height:48px;
+    border:1px solid #ddd;
+    outline:none;
+    padding:0 14px;
+    font-size:14px;
+    text-align:center;
+    margin-bottom:18px;
+}
+
+.withdraw-modal-input::placeholder{
+    color:#b8bdc6;
+}
+
+.withdraw-modal-confirm{
+    width:100%;
+    height:48px;
+    background:#0da34e;
+    color:white;
+    border:0;
+    border-radius:4px;
+    font-size:16px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+</style>
+
+
+<div class="withdraw-modal-overlay" id="withdrawPasswordModal">
+
+    <div class="withdraw-modal-box">
+
+        <button
+            type="button"
+            class="withdraw-modal-close"
+            onclick="closeWithdrawPasswordModal()"
+        >
+            ×
+        </button>
+
+        <div class="withdraw-modal-title">
+            Enter Transaction Password
+        </div>
+
+        <input
+            type="password"
+            id="withdrawTransactionPassword"
+            class="withdraw-modal-input"
+            placeholder="Enter Transaction Password"
+        >
+
+        <input type="hidden" name="csrfmiddlewaretoken" value="8ZJqzi6moGCINSuhg7jGiOajYfVYYTgOPVpK9tDvJSLwKpxDPbq3thHXVU0VJxbB">
+
+        <button
+            type="button"
+            class="withdraw-modal-confirm"
+            onclick="confirmWithdrawPassword()"
+        >
+            Confirm
+        </button>
+
+    </div>
+
+</div>
+
+
+<script>
+let passwordRedirectUrl = "";
+
+function openWithdrawPasswordModal(redirectUrl){
+    passwordRedirectUrl = redirectUrl;
+    document.getElementById('withdrawPasswordModal').style.display = 'flex';
+}
+
+function closeWithdrawPasswordModal(){
+    document.getElementById('withdrawPasswordModal').style.display = 'none';
+}
+
+function getCookie(name){
+    let cookieValue = null;
+
+    if(document.cookie && document.cookie !== ''){
+        const cookies = document.cookie.split(';');
+
+        for(let i = 0; i < cookies.length; i++){
+            const cookie = cookies[i].trim();
+
+            if(cookie.substring(0, name.length + 1) === (name + '=')){
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+
+    return cookieValue;
+}
+
+function confirmWithdrawPassword(){
+    const password = document.getElementById('withdrawTransactionPassword').value;
+
+    const confirmButton = document.querySelector('.withdraw-modal-confirm');
+
+    if(!password.trim()){
+        showAlert('Please enter transaction password.');
+        return;
+    }
+
+    if(!passwordRedirectUrl){
+        showAlert('Please open Withdrawal again and try once more.');
+        return;
+    }
+
+    confirmButton.disabled = true;
+    confirmButton.textContent = 'Checking...';
+
+    fetch("/api/verify-transaction-password", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ password })
+    })
+    .then(async response => {
+        const data = await response.json();
+
+        if(!response.ok){
+            throw new Error(data.message || 'The password check could not be completed.');
+        }
+
+        return data;
+    })
+    .then(data => {
+        if(data.status === "success"){
+            window.location.href = passwordRedirectUrl;
+        }else{
+            showAlert(data.message || "Incorrect transaction password.");
+        }
+    })
+    .catch(error => {
+        showAlert(error.message || 'The password check failed. Please try again.');
+    })
+    .finally(() => {
+        confirmButton.disabled = false;
+        confirmButton.textContent = 'Confirm';
+    });
+}
+</script>
+
+
+<script>
+function showAlert(message){
+    const alertBox = document.getElementById('customAlertBox');
+
+    if(!alertBox){
+        return;
+    }
+
+    alertBox.innerText = message;
+    alertBox.classList.add('show');
+
+    setTimeout(() => {
+        alertBox.classList.remove('show');
+    }, 2200);
+}
+
+// Keep the unread notification badge current while the user stays on a page.
+(() => {
+    const messagesLink = document.querySelector('.bottom-nav a[href$="Messages.html"]');
+    const badgeHost = messagesLink?.querySelector('.nav-icon-wrap');
+    const endpoint = 'messages/unread-count.html';
+    let previousUnreadCount = null;
+    let notificationAudioContext = null;
+    const soundToggle = document.getElementById('soundToggle');
+
+    if (!badgeHost) return;
+
+    const prepareNotificationSound = () => {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return Promise.resolve();
+        notificationAudioContext ||= new AudioContext();
+        if (notificationAudioContext.state === 'suspended') {
+            return notificationAudioContext.resume().catch(() => {});
+        }
+        return Promise.resolve();
+    };
+
+    const playNotificationSound = () => {
+        if (!notificationAudioContext) {
+            prepareNotificationSound();
+            return;
+        }
+        if (notificationAudioContext.state === 'suspended') {
+            prepareNotificationSound().then(playNotificationSound);
+            return;
+        }
+        if (notificationAudioContext.state !== 'running') return;
+        const oscillator = notificationAudioContext.createOscillator();
+        const gain = notificationAudioContext.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(880, notificationAudioContext.currentTime);
+        oscillator.frequency.exponentialRampToValueAtTime(660, notificationAudioContext.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.0001, notificationAudioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.12, notificationAudioContext.currentTime + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, notificationAudioContext.currentTime + 0.18);
+        oscillator.connect(gain);
+        gain.connect(notificationAudioContext.destination);
+        oscillator.start();
+        oscillator.stop(notificationAudioContext.currentTime + 0.2);
+    };
+
+    window.playNotificationSound = playNotificationSound;
+
+    const enableSound = () => {
+        prepareNotificationSound().then(() => {
+            if (notificationAudioContext?.state !== 'running') return;
+            localStorage.setItem('userNotificationSoundEnabled', 'true');
+            soundToggle?.setAttribute('hidden', 'hidden');
+            playNotificationSound();
+        });
+    };
+
+    if (localStorage.getItem('userNotificationSoundEnabled') === 'true') {
+        soundToggle?.setAttribute('hidden', 'hidden');
+    }
+    soundToggle?.addEventListener('click', enableSound);
+
+    ['pointerdown', 'touchstart', 'keydown'].forEach((eventName) => {
+        window.addEventListener(eventName, prepareNotificationSound, { once: true, passive: true });
+    });
+
+    const updateBadge = (count) => {
+        let badge = badgeHost.querySelector('[data-notification-badge]');
+        if (!count) {
+            badge?.remove();
+            return;
+        }
+        if (!badge) {
+            badge = document.createElement('span');
+            badge.className = 'message-count-badge';
+            badge.dataset.notificationBadge = '';
+            badgeHost.appendChild(badge);
+        }
+        const label = `${count} unread messages`;
+        badge.textContent = count > 99 ? '99+' : count;
+        badge.setAttribute('aria-label', label);
+    };
+
+    const updateServiceBadge = (count) => {
+        const serviceBadge = document.querySelector('[data-service-notification-badge]');
+        if (!serviceBadge) return;
+        serviceBadge.textContent = count > 99 ? '99+' : count;
+        serviceBadge.hidden = !count;
+    };
+
+    const refreshUnreadCount = () => {
+        fetch(endpoint, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, cache: 'no-store' })
+            .then((response) => response.ok ? response.json() : null)
+            .then((data) => {
+                if (!data) return;
+                if (previousUnreadCount !== null && data.count > previousUnreadCount) {
+                    playNotificationSound();
+                }
+                previousUnreadCount = data.count;
+                updateBadge(data.count);
+                updateServiceBadge(data.support_count);
+            })
+            .catch(() => {});
+    };
+
+    refreshUnreadCount();
+    window.setInterval(refreshUnreadCount, 3000);
+})();
+
+// Keep staff online status accurate while the user is actively viewing a page.
+(() => {
+    const presenceUrl = "presence/ping/";
+    const pingPresence = () => {
+        if (document.visibilityState !== 'visible') return;
+        fetch(presenceUrl, {
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        }).catch(() => {});
+    };
+
+    pingPresence();
+    window.setInterval(pingPresence, 15000);
+    document.addEventListener('visibilitychange', pingPresence);
+})();
+
+// Warm the browser cache for the other primary pages after the current page
+// is interactive. Navigation remains normal and still works without JS.
+(() => {
+    const activeUrl = window.location.href;
+    const navUrls = [...document.querySelectorAll('.bottom-nav .nav-item')]
+        .map((link) => link.href)
+        .filter((url) => url && url !== activeUrl);
+
+    const prefetchPrimaryPages = () => {
+        navUrls.forEach((url) => {
+            const hint = document.createElement('link');
+            hint.rel = 'prefetch';
+            hint.href = url;
+            hint.as = 'document';
+            document.head.appendChild(hint);
+        });
+    };
+
+    if ('requestIdleCallback' in window) {
+        window.requestIdleCallback(prefetchPrimaryPages, { timeout: 2500 });
+    } else {
+        window.setTimeout(prefetchPrimaryPages, 1200);
+    }
+})();
+</script>
+
+
+
+<style>
+    .page-loading-overlay{
+        position:fixed;
+        inset:0;
+        z-index:100000;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        background:transparent;
+        opacity:0;
+        visibility:hidden;
+        pointer-events:none;
+        transition:opacity .15s ease, visibility .15s ease;
+    }
+
+    .page-loading-overlay.is-active{
+        opacity:1;
+        visibility:visible;
+    }
+
+    .page-loading-spinner{
+        width:44px;
+        height:44px;
+        border:4px solid #d1d5db;
+        border-top-color:#6b7280;
+        border-radius:50%;
+        animation:page-loading-spin .7s linear infinite;
+    }
+
+    @keyframes page-loading-spin{
+        to{transform:rotate(360deg)}
+    }
+
+    @media (prefers-reduced-motion:reduce){
+        .page-loading-overlay{transition:none}
+        .page-loading-spinner{animation-duration:1.4s}
+    }
+</style>
+
+<div id="pageLoadingOverlay"
+     class="page-loading-overlay"
+     role="status"
+     aria-label="Loading page"
+     aria-hidden="true">
+    <span class="page-loading-spinner" aria-hidden="true"></span>
+</div>
+
+<script>
+(() => {
+    const overlay = document.getElementById('pageLoadingOverlay');
+
+    if (!overlay) {
+        return;
+    }
+
+    const showLoader = () => {
+        overlay.classList.add('is-active');
+        overlay.setAttribute('aria-hidden', 'false');
+    };
+
+    const hideLoader = () => {
+        overlay.classList.remove('is-active');
+        overlay.setAttribute('aria-hidden', 'true');
+    };
+
+    window.addEventListener('pageshow', hideLoader);
+    window.addEventListener('load', hideLoader);
+    document.addEventListener('DOMContentLoaded', hideLoader);
+    window.setTimeout(hideLoader, 1500);
+    window.addEventListener('beforeunload', showLoader);
+
+    document.addEventListener('click', (event) => {
+        const link = event.target.closest('a[href]');
+
+        if (!link || event.defaultPrevented || event.button !== 0 ||
+            event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+            link.target === '_blank' || link.hasAttribute('download') ||
+            link.dataset.noPageLoader !== undefined ||
+            link.getAttribute('href') === '#') {
+            return;
+        }
+
+        const destination = new URL(link.href, window.location.href);
+        const isSameDocument = destination.pathname === window.location.pathname &&
+            destination.search === window.location.search && destination.hash;
+
+        if (destination.origin === window.location.origin && !isSameDocument) {
+            showLoader();
+        }
+    });
+
+    document.addEventListener('submit', (event) => {
+        if (!event.defaultPrevented && event.target.dataset.noPageLoader === undefined) {
+            showLoader();
+        }
+    });
+})();
+</script>
+
+
+
+
+<script>
+document.querySelectorAll('[data-wallet-tabs]').forEach((tabs) => {
+    const card = tabs.closest('.wallet-card');
+    if (!card) return;
+    const buttons = tabs.querySelectorAll('[data-wallet-tab]');
+    const panels = card.querySelectorAll('[data-wallet-panel]');
+    buttons.forEach((button) => {
+        button.addEventListener('click', () => {
+            const selected = button.dataset.walletTab;
+            buttons.forEach((item) => item.classList.toggle('active', item === button));
+            panels.forEach((panel) => {
+                panel.hidden = panel.dataset.walletPanel !== selected;
+            });
+        });
+    });
+});
+</script>
+
+<script src="/workbench-status.js" defer></script>
+</body>
+</html>

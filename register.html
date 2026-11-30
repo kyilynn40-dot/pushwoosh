@@ -1,0 +1,338 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pushwoosh - Register</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #202a36;
+  color: white;
+}
+.page {
+  max-width: 460px;
+  min-height: 100vh;
+  margin: auto;
+  padding: 35px 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+
+
+.page::before {
+  content: "";
+  position: absolute;
+  width: 380px;
+  height: 380px;
+  top: 45%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+
+  background-image: url("pushwoosh-logo.png");
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+.page > * {
+  position: relative;
+  z-index: 1;
+}
+
+
+.page > * {
+  position: relative;
+  z-index: 1;
+}
+
+  
+
+.page > * {
+  position: relative;
+  z-index: 1;
+}
+.page::before {
+  content: "";
+  position: absolute;
+  width: 380px;
+  height: 380px;
+  top: 45%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background-image: url("pushwoosh-logo.png");
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+ 
+.page > * {
+  position: relative;
+  z-index: 1;
+}
+h1 {
+  text-align: center;
+  color: #00dca5;
+  font-size: 32px;
+  margin-bottom: 30px;
+}
+.form-box {
+  background: #293645;
+  padding: 20px;
+  border-radius: 8px;
+}
+label {
+  display: block;
+  font-weight: bold;
+  font-size: 14px;
+  margin: 14px 0 8px;
+}
+input:not([type="checkbox"]):not([type="radio"]) {
+  width: 100%;
+  padding: 13px;
+  background: #202a36;
+  color: white;
+  border: 1px solid #526173;
+  border-radius: 4px;
+  font-size: 15px;
+}
+input::placeholder { color: #aab5c1; }
+.gender {
+  display: flex;
+  gap: 20px;
+  padding: 10px 0;
+}
+.gender label {
+  margin: 0;
+  font-weight: normal;
+  color: #00dca5;
+}
+.terms {
+  margin: 22px 0;
+  font-size: 13px;
+  text-align: center;
+}
+button {
+  width: 100%;
+  padding: 17px;
+  background: #00dca5;
+  color: #202a36;
+  border: 0;
+  border-radius: 5px;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+}
+.back {
+  display: block;
+  text-align: center;
+  margin-top: 20px;
+  color: #00dca5;
+}
+
+/* Shared login and register theme */
+
+body {
+  background: #202a36;
+  color: #ffffff;
+}
+
+.page {
+  background: #202a36;
+  color: #ffffff;
+}
+
+.page::before {
+  content: "";
+  position: absolute;
+  width: 420px;
+  height: 420px;
+  top: 110px;
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: 0.14;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Cg fill='none' stroke='%2300dca5' stroke-width='2.5'%3E%3Ccircle cx='200' cy='200' r='185'/%3E%3Cellipse cx='200' cy='200' rx='90' ry='185'/%3E%3Cellipse cx='200' cy='200' rx='150' ry='185'/%3E%3Cpath d='M15 200H385 M40 110H360 M40 290H360 M200 15V385'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+
+.page > * {
+  position: relative;
+  z-index: 1;
+}
+
+h1 {
+  color: #00dca5;
+  font-size: 32px;
+  text-align: center;
+}
+
+.form-box {
+  background: #293645;
+  border: 1px solid #3c4d60;
+  border-radius: 8px;
+}
+
+input:not([type="checkbox"]):not([type="radio"]) {
+  background: #202a36;
+  border: 1px solid #526173;
+  color: white;
+}
+
+button {
+  background: #00dca5;
+  color: #202a36;
+}
+
+.back {
+  color: #00dca5;
+}
+
+html, body {
+  margin: 0;
+  width: 100%;
+  min-height: 100%;
+  background: #202a36;
+}
+
+.page {
+  max-width: 460px;
+  min-height: 100vh;
+  background: #202a36;
+}
+
+.password-field{position:relative;width:100%;}.password-field input{box-sizing:border-box;padding-right:65px!important;}.password-field .toggle-password{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:auto;padding:5px 7px;border:none;background:transparent;color:#00dca5;cursor:pointer;font-size:13px;}\n</style>
+    <link rel="stylesheet" href="workbench-theme.css">
+</head>
+<body>
+<div class="page">
+  <h1>Pushwoosh</h1>
+
+  <form class="form-box" id="registerForm">
+    <label for="username">Username</label>
+    <input id="username" type="text" required>
+
+    <label for="phone">Phone</label>
+    <input id="phone" type="tel" required>
+
+    <label for="password">Password</label>
+    <div class="password-field"><input id="password" type="password" minlength="8" required><button type="button" class="toggle-password" data-target="password">Show</button></div>
+
+    <label for="confirm">Confirm Password</label>
+    <div class="password-field"><input id="confirm" type="password" minlength="8" required><button type="button" class="toggle-password" data-target="confirm">Show</button></div>
+
+            <label for="transaction-password">Transaction Password</label>
+    <div class="password-field"><input id="transaction-password" type="password" minlength="8" required><button type="button" class="toggle-password" data-target="transaction-password">Show</button></div>
+
+    <label>Gender (Optional)</label>
+    <div class="gender">
+      <label><input type="radio" name="gender" value="male"> Male</label>
+      <label><input type="radio" name="gender" value="female"> Female</label>
+    </div>
+
+    <label for="invite">Invite Code</label>
+    <input
+  id="invite"
+  type="text"
+  placeholder="Enter invitation code"
+  required
+>
+
+    <div class="terms">
+      <label>
+        <input type="checkbox" required>
+        I agree to the Terms and Conditions
+      </label>
+    </div>
+
+    <button type="submit">Register</button>
+  </form>
+
+  <a class="back" href="index.html">Already have an account? Login</a>
+</div>
+
+<script>
+const inviteFromUrl = new URLSearchParams(window.location.search)
+  .get("invite_code");
+
+if (inviteFromUrl) {
+  document.getElementById("invite").value =
+    inviteFromUrl.trim().toUpperCase();
+}
+
+
+
+document.getElementById("registerForm")
+  .addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    const username = document.getElementById("username").value.trim();
+    const phone = document.getElementById("phone").value.trim();
+    const password = document.getElementById("password").value;
+    const confirm = document.getElementById("confirm").value;
+    const transactionPassword =
+      document.getElementById("transaction-password").value;
+
+    const gender =
+      document.querySelector('input[name="gender"]:checked')?.value || "";
+
+    const inviteCode = document.getElementById("invite").value.trim();
+
+    if (password !== confirm) {
+      alert("Passwords do not match.");
+      return;
+    }
+
+    try {
+      const response = await fetch("/api/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          username,
+          phone,
+          password,
+          transactionPassword,
+          gender,
+          inviteCode
+        })
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.status === "success") {
+        alert("Account created successfully. You can now login.");
+        window.location.href = "/index.html";
+      } else {
+        alert(data.message || "Registration failed.");
+      }
+} catch (error) {
+      console.error(error);
+      alert("Cannot connect to server. Please try again.");
+    }
+  });
+</script>
+<script>
+document.querySelectorAll(".toggle-password").forEach(function(button) {
+  button.addEventListener("click", function() {
+    const field = document.getElementById(button.dataset.target);
+    const showing = field.type === "password";
+    field.type = showing ? "text" : "password";
+    button.textContent = showing ? "Hide" : "Show";
+  });
+});
+</script>
+</body>
+</html>

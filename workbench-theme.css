@@ -1,0 +1,259 @@
+/* Workbench Dark Navy / Blue / Green Theme */
+
+body {
+    background: #081225 !important;
+    color: #e5edf8 !important;
+}
+
+.app {
+    background: #0d1930 !important;
+    color: #e5edf8 !important;
+}
+
+.content {
+    color: #e5edf8;
+}
+
+.bottom-nav {
+    background: #101f38 !important;
+    border-top: 1px solid #263b5c !important;
+}
+
+.nav-item {
+    color: #9aacc5 !important;
+}
+
+.nav-item.active {
+    color: #3b9cff !important;
+}
+
+.order-circle {
+    background: #142642 !important;
+    border-color: #0d1930 !important;
+}
+
+.logo-area {
+    background: #101f38 !important;
+}
+
+.logo-text {
+    color: #3b9cff !important;
+}
+
+.marquee-bar {
+    background: #071020 !important;
+    color: #dceaff !important;
+}
+
+.menu-item,
+.menu-link {
+    color: #e5edf8 !important;
+}
+
+.stats-card {
+    background: #142642 !important;
+    border: 1px solid #294365 !important;
+}
+
+.stats-title,
+.stats-value,
+.stats-sub,
+.vip-title {
+    color: #e5edf8 !important;
+}
+
+.percent-tag {
+    background: #246fc1 !important;
+    color: #ffffff !important;
+}
+
+.vip-card {
+    background: linear-gradient(135deg, #176fc1, #124c91) !important;
+    color: #ffffff !important;
+}
+
+.vip-icon {
+    background: #0a1730 !important;
+}
+
+.profile-row,
+.username,
+.credit-row,
+.history-title,
+.history-product,
+.history-row {
+    color: #e5edf8;
+}
+
+.avatar {
+    background: #172a47 !important;
+    box-shadow: 0 4px 12px rgba(36, 111, 193, .25) !important;
+}
+
+.vip-badge {
+    background: #1c3558 !important;
+    color: #facc15 !important;
+}
+
+.label-gray {
+    color: #9aacc5 !important;
+}
+
+.credit-bar-wrapper {
+    background: #293d5b !important;
+}
+
+.credit-bar {
+    background: #20c982 !important;
+}
+
+.wallet-card {
+    background: linear-gradient(135deg, #145da8, #102b50) !important;
+    color: #ffffff !important;
+}
+
+.wallet-tabs .active {
+    background: #3b9cff !important;
+    color: #ffffff !important;
+    border-color: #3b9cff !important;
+}
+
+.info-btn,
+.vip-row,
+.matched-card,
+.history-card {
+    background: #142642 !important;
+    color: #e5edf8 !important;
+    border: 1px solid #294365 !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .18) !important;
+}
+
+.info-btn {
+    color: #e5edf8 !important;
+}
+
+.commission {
+    background: #20c982 !important;
+    color: #06251a !important;
+}
+
+.animation-box {
+    background: linear-gradient(135deg, #176fc1, #10345f) !important;
+}
+
+.start-btn,
+.continue-btn {
+    background: linear-gradient(135deg, #2588e8, #1764b5) !important;
+    color: #ffffff !important;
+}
+
+.matched-title,
+.product-name {
+    color: #e5edf8 !important;
+}
+
+.product-row {
+    color: #c4d2e5 !important;
+}
+
+.product-row b {
+    color: #20c982 !important;
+}
+
+.product-img {
+    background: #1b304e !important;
+}
+
+.sound-toggle {
+    background: #142642 !important;
+    color: #3b9cff !important;
+    border-color: #3b9cff !important;
+}
+
+.custom-alert {
+    background: #142642 !important;
+    color: #ffffff !important;
+}
+
+.withdraw-modal-box {
+    background: #142642 !important;
+    color: #e5edf8 !important;
+}
+
+.withdraw-modal-title {
+    color: #e5edf8 !important;
+}
+
+.withdraw-modal-input {
+    background: #0d1930 !important;
+    color: #ffffff !important;
+    border-color: #355071 !important;
+}
+
+.withdraw-modal-confirm {
+    background: #176fc1 !important;
+    color: #ffffff !important;
+}
+
+.page-loading-overlay {
+    background: rgba(8, 18, 37, .92) !important;
+}
+
+/* Please Note: white content text */
+.managed-content,
+.managed-content p,
+.managed-content li,
+.managed-content span {
+    color: #ffffff !important;
+}
+
+/* Records: white date and time */
+.record-time,
+.record-time * {
+    color: #ffffff !important;
+}
+
+/* Settings: black text on the four selected menu cards only */
+.menu-grid .menu-card:has(img[alt="Deposit"]),
+.menu-grid .menu-card:has(img[alt="Withdraw"]),
+.menu-grid .menu-card:has(img[alt="Trading Account"]),
+.menu-grid .menu-card:has(img[alt="Personal Information"]) {
+    color: #000000 !important;
+}
+
+
+/* Fix content pages: Illustrate, FAQs and Company Profile */
+.app .content {
+    background: #0d1930 !important;
+    color: #e5edf8 !important;
+}
+
+.app .managed-content {
+    background: #0d1930 !important;
+    color: #ffffff !important;
+}
+
+.app .managed-content,
+.app .managed-content p,
+.app .managed-content div,
+.app .managed-content span,
+.app .managed-content li,
+.app .managed-content h1,
+.app .managed-content h2,
+.app .managed-content h3,
+.app .managed-content strong,
+.app .managed-content b {
+    color: #ffffff !important;
+}
+
+.app .managed-content [style*="background:#fff"],
+.app .managed-content [style*="background: #fff"],
+.app .managed-content [style*="background:white"],
+.app .managed-content [style*="background: white"] {
+    background: #142642 !important;
+}
+
+.app .managed-content a {
+    color: #3b9cff !important;
+}
+
