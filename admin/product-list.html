@@ -572,7 +572,7 @@
             Reset
         </a>
                     </form>
-                    <button type="button" class="add-btn" onclick="openAddProductModal()">
+                    <input type="search" id="productNameSearch" placeholder="Search product name..." aria-label="Search product name" style="width:280px;max-width:100%;padding:11px 14px;margin:0 10px 12px 0;border:1px solid #d1d5db;border-radius:6px;font-size:14px;box-sizing:border-box;">\n                    <button type="button" class="add-btn" onclick="openAddProductModal()">
         ＋ Add goods
     </button>
                     <a class="import-btn" href="product-import.html">
@@ -28200,6 +28200,7 @@
 (() => {
   const tbody = document.querySelector('table tbody');
   const filterForm = document.getElementById('productFilterPanel');
+  const productNameSearch = document.getElementById('productNameSearch');
   const editForm = document.getElementById('editProductForm');
   const deleteForm = document.getElementById('deleteProductForm');
   const addForm = document.querySelector('form[action="product-add.html"]');
@@ -28313,6 +28314,11 @@
 
   function applyFilters() {
     let list = [...products];
+    const liveSearch = productNameSearch ? productNameSearch.value.trim().toLowerCase() : '';
+    if (liveSearch) {
+      list = list.filter(p => String(p.name || '').toLowerCase().includes(liveSearch));
+    }
+
 
     if (filterForm) {
       const data = new FormData(filterForm);
@@ -28350,6 +28356,8 @@
 
     render(list);
   }
+
+  if (productNameSearch) productNameSearch.addEventListener('input', applyFilters);
 
   async function refreshProducts() {
     const result = await api('/api/products');
