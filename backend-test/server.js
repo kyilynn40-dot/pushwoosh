@@ -368,6 +368,17 @@ app.use((req, res, next) => {
   (isAdminRequest ? adminSession : userSession)(req, res, next);
 });
 
+// Secret admin entry point: /kaungxadmin shows the admin login page
+// (and sends an already-logged-in admin straight to the dashboard).
+// The global session selector above uses the user session for this
+// path, so run the admin session here to read the admin cookie.
+app.get("/kaungxadmin", adminSession, (req, res) => {
+  if (req.session && req.session.admin) {
+    return res.redirect("/admin/user-management.html");
+  }
+  return res.sendFile(path.join(__dirname, "..", "admin-login.html"));
+});
+
 // API status
 
 app.post("/api/admin/login", async (req, res) => {
