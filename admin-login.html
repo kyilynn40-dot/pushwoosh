@@ -186,7 +186,7 @@ document.getElementById("adminLoginForm").addEventListener("submit", async funct
 
     const data = await response.json();
 
-    if (response.ok && data.status === "success" && data.role === "admin") {
+    if (response.ok && data.status === "success" && (data.role === "admin" || data.role === "owner")) {
       window.location.href = "/admin/user-management.html";
     } else {
       message.textContent = data.message || "Admin login failed";
