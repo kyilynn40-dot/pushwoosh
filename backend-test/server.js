@@ -1326,6 +1326,82 @@ app.post("/api/admins", requireAdmin, async (req, res) => {
     });
   }
 });
+
+// List admin accounts (password hashes are never returned)
+app.get("/api/admins", requireAdmin, (req, res) => {
+  try {
+    const admins = db.prepare(
+      "SELECT id, username FROM admins ORDER BY id"
+    ).all();
+
+    return res.json({
+      status: "success",
+      admins,
+      currentAdminId: Number(req.session.admin.id)
+    });
+  } catch (error) {
+    console.error("List admins error:", error);
+    return res.status(500).json({
+      status: "error",
+      message: "Could not load admin accounts"
+    });
+  }
+});
+
+// Delete an admin account safely
+app.delete("/api/admins/:id", requireAdmin, (req, res) => {
+  try {
+    const id = Number(req.params.id);
+
+    if (!Number.isSafeInteger(id) || id < 1) {
+      return res.status(400).json({
+        status: "error",
+        message: "Invalid admin ID"
+      });
+    }
+
+    if (id === Number(req.session.admin.id)) {
+      return res.status(403).json({
+        status: "error",
+        message: "You cannot delete your own admin account"
+      });
+    }
+
+    const total = db.prepare(
+      "SELECT COUNT(*) AS total FROM admins"
+    ).get().total;
+
+    if (total <= 1) {
+      return res.status(409).json({
+        status: "error",
+        message: "The last admin account cannot be deleted"
+      });
+    }
+
+    const result = db.prepare(
+      "DELETE FROM admins WHERE id = ?"
+    ).run(id);
+
+    if (result.changes === 0) {
+      return res.status(404).json({
+        status: "error",
+        message: "Admin account not found"
+      });
+    }
+
+    return res.json({
+      status: "success",
+      message: "Admin account deleted"
+    });
+  } catch (error) {
+    console.error("Delete admin error:", error);
+    return res.status(500).json({
+      status: "error",
+      message: "Could not delete admin account"
+    });
+  }
+});
+
 // Get currently logged-in account
 
 app.get("/api/account", (req, res) => {

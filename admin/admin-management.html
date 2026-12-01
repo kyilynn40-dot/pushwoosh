@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Management</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f4f6;color:#111827;font-family:Arial,sans-serif}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:240px;background:#151515;color:#fff;padding:22px 14px;flex-shrink:0}
+.logo{font-size:20px;font-weight:bold;line-height:1.5;margin:0 10px 30px}
+.nav a{display:block;color:#d1d5db;text-decoration:none;padding:13px 12px;border-radius:7px;margin:5px 0;font-size:14px}
+.nav a:hover,.nav a.active{background:#303030;color:#fff}
+.main{flex:1;min-width:0}
+.topbar{height:60px;background:#fff;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;padding:0 25px;font-size:14px}
+.content{padding:25px;max-width:1000px;margin:auto}
+h1{font-size:24px;margin:0 0 8px}
+.subtitle{color:#6b7280;font-size:14px;margin-bottom:22px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:22px;margin-bottom:20px}
+.card h2{font-size:17px;margin:0 0 18px}
+.form-row{display:flex;gap:12px;flex-wrap:wrap}
+input{height:42px;border:1px solid #d1d5db;border-radius:6px;padding:0 12px;font-size:14px;min-width:220px;flex:1}
+button{border:0;border-radius:6px;padding:11px 17px;cursor:pointer;font-weight:bold}
+.create-btn{background:#2563eb;color:white}
+.create-btn:hover{background:#1d4ed8}
+.delete-btn{background:#dc2626;color:white;padding:8px 12px}
+.delete-btn:disabled{background:#9ca3af;cursor:not-allowed}
+.refresh-btn{background:#e5e7eb;color:#111827}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:420px}
+th,td{text-align:left;padding:13px 12px;border-bottom:1px solid #e5e7eb;font-size:14px}
+th{background:#f9fafb;color:#4b5563}
+.message{display:none;margin:0 0 16px;padding:12px;border-radius:6px;font-size:14px}
+.message.error{display:block;background:#fee2e2;color:#991b1b}
+.message.success{display:block;background:#dcfce7;color:#166534}
+.current{color:#15803d;font-weight:bold;font-size:12px}
+@media(max-width:650px){.sidebar{width:165px;padding:15px 8px}.logo{font-size:16px}.content{padding:15px}.card{padding:15px}.form-row{flex-direction:column}input{width:100%}.topbar{padding:0 15px}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="logo">Pushwoosh<br>management system</div>
+  <nav class="nav">
+    <a href="staff-usdc.html">USDC Collections</a>
+    <a href="staff.html">Home page</a>
+    <a href="user-management.html">Member management</a>
+    <a href="admin-management.html" class="active">Admin Management</a>
+    <a href="vip-levels.html">VIP Level Management</a>
+    <a href="withdrawal-management.html">Withdrawal management</a>
+    <a href="deposit-management.html">Deposit management</a>
+    <a href="order-management.html">Order management</a>
+    <a href="product-list.html">Product list</a>
+    <a href="customerservice-management.html">Customer Service Management</a>
+  </nav>
+</aside>
+<main class="main">
+  <header class="topbar">Dashboard&nbsp; / &nbsp;Admin Management</header>
+  <div class="content">
+    <h1>Admin Management</h1>
+    <div class="subtitle">View, create and manage administrator accounts.</div>
+    <div id="message" class="message" role="status"></div>
+    <section class="card">
+      <h2>Create New Admin</h2>
+      <form id="createForm">
+        <div class="form-row">
+          <input id="newUsername" type="text" placeholder="Username (3–30 characters)" minlength="3" maxlength="30" pattern="[a-zA-Z0-9_-]{3,30}" required autocomplete="off">
+          <input id="newPassword" type="password" placeholder="Password (at least 8 characters)" minlength="8" required autocomplete="new-password">
+          <button class="create-btn" type="submit" id="createButton">Create Admin</button>
+        </div>
+      </form>
+    </section>
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px">
+        <h2 style="margin:0">Admin Accounts</h2>
+        <button type="button" class="refresh-btn" id="refreshButton">Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Username</th><th>Account</th><th>Action</th></tr></thead>
+          <tbody id="adminRows"><tr><td colspan="4">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+</div>
+<script>
+const messageBox = document.getElementById("message");
+const rows = document.getElementById("adminRows");
+let currentAdminId = null;
+
+function showMessage(message, type) {
+  messageBox.textContent = message;
+  messageBox.className = "message " + type;
+}
+async function loadAdmins() {
+  rows.replaceChildren();
+  const loading = document.createElement("tr");
+  const loadingCell = document.createElement("td");
+  loadingCell.colSpan = 4;
+  loadingCell.textContent = "Loading...";
+  loading.appendChild(loadingCell);
+  rows.appendChild(loading);
+
+  try {
+    const response = await fetch("/api/admins", {credentials:"same-origin"});
+    const data = await response.json();
+    if (!response.ok || data.status !== "success") {
+      throw new Error(data.message || "Could not load admin accounts");
+    }
+    currentAdminId = Number(data.currentAdminId);
+    rows.replaceChildren();
+
+    if (!data.admins.length) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 4;
+      td.textContent = "No admin accounts found.";
+      tr.appendChild(td);
+      rows.appendChild(tr);
+      return;
+    }
+
+    data.admins.forEach(admin => {
+      const tr = document.createElement("tr");
+      const idCell = document.createElement("td");
+      idCell.textContent = admin.id;
+      const nameCell = document.createElement("td");
+      nameCell.textContent = admin.username;
+      const accountCell = document.createElement("td");
+      const actionCell = document.createElement("td");
+
+      const isCurrent = Number(admin.id) === currentAdminId;
+      if (isCurrent) {
+        accountCell.textContent = "Currently logged in";
+        accountCell.className = "current";
+      } else {
+        accountCell.textContent = "Admin";
+      }
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "delete-btn";
+      button.textContent = isCurrent ? "Current account" : "Delete";
+      button.disabled = isCurrent;
+      button.addEventListener("click", () => deleteAdmin(admin.id, admin.username));
+      actionCell.appendChild(button);
+
+      tr.append(idCell, nameCell, accountCell, actionCell);
+      rows.appendChild(tr);
+    });
+  } catch (error) {
+    rows.replaceChildren();
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 4;
+    td.textContent = error.message;
+    tr.appendChild(td);
+    rows.appendChild(tr);
+    showMessage(error.message, "error");
+  }
+}
+
+document.getElementById("createForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const username = document.getElementById("newUsername").value.trim();
+  const password = document.getElementById("newPassword").value;
+  const button = document.getElementById("createButton");
+  button.disabled = true;
+  button.textContent = "Creating...";
+
+  try {
+    const response = await fetch("/api/admins", {
+      method:"POST",
+      credentials:"same-origin",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({username,password})
+    });
+    const data = await response.json();
+    if (!response.ok || data.status !== "success") {
+      throw new Error(data.message || "Could not create admin account");
+    }
+    document.getElementById("createForm").reset();
+    showMessage("Admin account created successfully.", "success");
+    await loadAdmins();
+  } catch (error) {
+    showMessage(error.message, "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Create Admin";
+  }
+});
+
+async function deleteAdmin(id, username) {
+  if (!confirm("Are you sure you want to delete admin account '" + username + "'? This cannot be undone.")) return;
+  try {
+    const response = await fetch("/api/admins/" + encodeURIComponent(id), {
+      method:"DELETE",
+      credentials:"same-origin"
+    });
+    const data = await response.json();
+    if (!response.ok || data.status !== "success") {
+      throw new Error(data.message || "Could not delete admin account");
+    }
+    showMessage("Admin account deleted successfully.", "success");
+    await loadAdmins();
+  } catch (error) {
+    showMessage(error.message, "error");
+  }
+}
+
+document.getElementById("refreshButton").addEventListener("click", loadAdmins);
+loadAdmins();
+</script>
+</body>
+</html>
