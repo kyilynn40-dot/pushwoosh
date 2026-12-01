@@ -35,6 +35,46 @@ db.exec(`
     password_hash TEXT NOT NULL
   )
 `);
+
+// Admin roles: kaung is the system Owner
+const adminColumns = db.prepare("PRAGMA table_info(admins)").all();
+if (!adminColumns.some(column => column.name === "role")) {
+  db.exec("ALTER TABLE admins ADD COLUMN role TEXT NOT NULL DEFAULT 'admin'");
+}
+db.prepare("UPDATE admins SET role = 'owner' WHERE username = ?").run("kaung");
+
+// Database-level protection for the Owner account
+db.exec(`
+  CREATE TRIGGER IF NOT EXISTS protect_owner_delete
+  BEFORE DELETE ON admins
+  WHEN OLD.role = 'owner'
+  BEGIN
+    SELECT RAISE(ABORT, 'Owner account cannot be deleted');
+  END;
+
+  CREATE TRIGGER IF NOT EXISTS protect_owner_role
+  BEFORE UPDATE OF role ON admins
+  WHEN OLD.role = 'owner' AND NEW.role != 'owner'
+  BEGIN
+    SELECT RAISE(ABORT, 'Owner role cannot be changed');
+  END;
+
+  CREATE TRIGGER IF NOT EXISTS protect_owner_username
+  BEFORE UPDATE OF username ON admins
+  WHEN OLD.role = 'owner' AND NEW.username != 'kaung'
+  BEGIN
+    SELECT RAISE(ABORT, 'Owner username cannot be changed');
+  END;
+
+  CREATE TRIGGER IF NOT EXISTS protect_other_owner_assignment
+  BEFORE UPDATE OF role ON admins
+  WHEN NEW.role = 'owner' AND NEW.username != 'kaung'
+  BEGIN
+    SELECT RAISE(ABORT, 'Only kaung can be Owner');
+  END;
+`);
+
+
 // User accounts
 db.exec(`
   CREATE TABLE IF NOT EXISTS users (
@@ -373,7 +413,8 @@ app.post("/api/admin/login", async (req, res) => {
 
     req.session.admin = {
       id: admin.id,
-      username: admin.username
+      username: admin.username,
+      role: admin.role || "admin"
     };
 
     req.session.save((err) => {
@@ -386,7 +427,7 @@ app.post("/api/admin/login", async (req, res) => {
 
       res.json({
         status: "success",
-        role: "admin",
+        role: admin.role || "admin",
         message: "Admin login successful"
       });
     });
@@ -485,6 +526,19 @@ function requireAdmin(req, res, next) {
       return res.status(401).json({ status: "error", message: "Admin login required" });
     }
     return res.redirect("/");
+  }
+  next();
+}
+
+// Only the Owner can create or delete admin accounts
+function requireOwner(req, res, next) {
+  if (!req.session.admin || !req.session.admin.id) {
+    return res.status(401).json({ status: "error", message: "Admin login required" });
+  }
+  const admin = db.prepare("SELECT role FROM admins WHERE id = ?")
+    .get(req.session.admin.id);
+  if (!admin || admin.role !== "owner") {
+    return res.status(403).json({ status: "error", message: "Owner permission required" });
   }
   next();
 }
@@ -1275,7 +1329,7 @@ app.delete("/api/admin/successive-orders/:assignmentId", requireAdmin, (req, res
 });
 
 // Create new admin account
-app.post("/api/admins", requireAdmin, async (req, res) => {
+app.post("/api/admins", requireOwner, async (req, res) => {
   try {
     const { username, password } = req.body || {};
 
@@ -1331,13 +1385,14 @@ app.post("/api/admins", requireAdmin, async (req, res) => {
 app.get("/api/admins", requireAdmin, (req, res) => {
   try {
     const admins = db.prepare(
-      "SELECT id, username FROM admins ORDER BY id"
+      "SELECT id, username, role FROM admins ORDER BY id"
     ).all();
 
     return res.json({
       status: "success",
       admins,
-      currentAdminId: Number(req.session.admin.id)
+      currentAdminId: Number(req.session.admin.id),
+      currentAdminRole: db.prepare("SELECT role FROM admins WHERE id = ?").get(req.session.admin.id)?.role || "admin"
     });
   } catch (error) {
     console.error("List admins error:", error);
@@ -1349,7 +1404,7 @@ app.get("/api/admins", requireAdmin, (req, res) => {
 });
 
 // Delete an admin account safely
-app.delete("/api/admins/:id", requireAdmin, (req, res) => {
+app.delete("/api/admins/:id", requireOwner, (req, res) => {
   try {
     const id = Number(req.params.id);
 
@@ -1364,6 +1419,16 @@ app.delete("/api/admins/:id", requireAdmin, (req, res) => {
       return res.status(403).json({
         status: "error",
         message: "You cannot delete your own admin account"
+      });
+    }
+
+    const targetAdmin = db.prepare(
+      "SELECT role FROM admins WHERE id = ?"
+    ).get(id);
+    if (targetAdmin && targetAdmin.role === "owner") {
+      return res.status(403).json({
+        status: "error",
+        message: "The Owner account cannot be deleted"
       });
     }
 

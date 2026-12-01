@@ -61,7 +61,7 @@ th{background:#f9fafb;color:#4b5563}
     <h1>Admin Management</h1>
     <div class="subtitle">View, create and manage administrator accounts.</div>
     <div id="message" class="message" role="status"></div>
-    <section class="card">
+    <section class="card" id="createAdminCard">
       <h2>Create New Admin</h2>
       <form id="createForm">
         <div class="form-row">
@@ -90,6 +90,7 @@ th{background:#f9fafb;color:#4b5563}
 const messageBox = document.getElementById("message");
 const rows = document.getElementById("adminRows");
 let currentAdminId = null;
+let currentAdminRole = "admin";
 
 function showMessage(message, type) {
   messageBox.textContent = message;
@@ -111,6 +112,9 @@ async function loadAdmins() {
       throw new Error(data.message || "Could not load admin accounts");
     }
     currentAdminId = Number(data.currentAdminId);
+    currentAdminRole = data.currentAdminRole || "admin";
+    document.getElementById("createAdminCard").style.display =
+      currentAdminRole === "owner" ? "" : "none";
     rows.replaceChildren();
 
     if (!data.admins.length) {
@@ -133,19 +137,22 @@ async function loadAdmins() {
       const actionCell = document.createElement("td");
 
       const isCurrent = Number(admin.id) === currentAdminId;
+      const isOwner = admin.role === "owner";
+      accountCell.textContent = isOwner ? "Owner" : "Admin";
       if (isCurrent) {
-        accountCell.textContent = "Currently logged in";
+        accountCell.textContent += " (Currently logged in)";
         accountCell.className = "current";
-      } else {
-        accountCell.textContent = "Admin";
       }
 
       const button = document.createElement("button");
       button.type = "button";
       button.className = "delete-btn";
-      button.textContent = isCurrent ? "Current account" : "Delete";
-      button.disabled = isCurrent;
-      button.addEventListener("click", () => deleteAdmin(admin.id, admin.username));
+      button.textContent = isCurrent ? "Current account" :
+        (isOwner ? "Owner protected" : "Delete");
+      button.disabled = isCurrent || isOwner || currentAdminRole !== "owner";
+      if (!button.disabled) {
+        button.addEventListener("click", () => deleteAdmin(admin.id, admin.username));
+      }
       actionCell.appendChild(button);
 
       tr.append(idCell, nameCell, accountCell, actionCell);
