@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer Service - Pushwoosh</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#202a36;font-family:Arial,sans-serif;color:#fff}
+.page{max-width:520px;min-height:100vh;margin:auto;padding:18px;background:#202a36;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;gap:12px;padding:8px 0 16px;border-bottom:1px solid #40505f}
+.back{color:#00dca5;text-decoration:none;font-size:14px}
+.brand{font-size:21px;font-weight:bold;color:#00dca5;flex:1}
+.guest-label{font-size:11px;color:#c4ced8;border:1px solid #526273;padding:6px 9px;border-radius:20px}
+.heading{padding:16px 0 12px}
+.heading h2{font-size:18px;margin:0 0 6px}
+.heading p{font-size:13px;color:#c4ced8;margin:0;line-height:1.5}
+.chat-card{flex:1;min-height:300px;background:#263442;border:1px solid #40505f;border-radius:12px;display:flex;flex-direction:column;overflow:hidden}
+.chat-status{padding:12px 14px;border-bottom:1px solid #40505f;font-size:13px;color:#00dca5}
+.messages{flex:1;min-height:260px;max-height:calc(100vh - 300px);overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.message{max-width:85%;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.message.guest{align-self:flex-end;background:#00dca5;color:#14232d;border-bottom-right-radius:3px}
+.message.staff{align-self:flex-start;background:#3a4a59;color:#fff;border-bottom-left-radius:3px}
+.message img{display:block;max-width:100%;max-height:220px;margin-top:7px;border-radius:7px}
+.message time{display:block;font-size:10px;opacity:.7;margin-top:5px}
+.empty{margin:auto;text-align:center;color:#aebbc8;font-size:13px;line-height:1.6}
+.composer{padding:12px;border-top:1px solid #40505f;background:#263442}
+#messageInput{width:100%;min-height:72px;resize:vertical;border:1px solid #526273;border-radius:8px;background:#fff;color:#202a36;padding:11px;font:14px Arial}
+.composer-bottom{display:flex;align-items:center;gap:8px;margin-top:9px}
+.attach{font-size:12px;color:#c4ced8;flex:1;overflow:hidden}
+.attach input{max-width:100%;font-size:11px}
+.send{border:0;border-radius:7px;background:#00dca5;color:#172630;font-weight:bold;padding:11px 20px;cursor:pointer}
+.send:disabled{opacity:.5;cursor:not-allowed}
+.notice{font-size:11px;color:#aebbc8;margin-top:8px}
+.error{color:#ff9d9d;font-size:12px;margin-top:8px}
+@media(max-width:360px){.page{padding:12px}.guest-label{font-size:10px}.send{padding:10px 14px}}
+</style>
+<link rel="stylesheet" href="workbench-theme.css">
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <a class="back" href="/">← Back</a>
+    <div class="brand">Pushwoosh</div>
+    <span class="guest-label">Guest Support</span>
+  </header>
+  <section class="heading">
+    <h2>Customer Service</h2>
+    <p>Send us your question. Our support team will reply in this chat.</p>
+  </section>
+  <main class="chat-card">
+    <div class="chat-status" id="chatStatus">Connecting to customer service…</div>
+    <div class="messages" id="messagesArea">
+      <div class="empty">Please wait while we start your support chat.</div>
+    </div>
+    <form class="composer" id="chatForm">
+      <textarea id="messageInput" maxlength="2000" placeholder="Type your message…" aria-label="Your message"></textarea>
+      <div class="composer-bottom">
+        <label class="attach">Attach image
+          <input id="imageInput" type="file" accept="image/jpeg,image/png,image/gif,image/webp,image/avif">
+        </label>
+        <button class="send" id="sendButton" type="submit">Send</button>
+      </div>
+      <div class="notice">Images: JPG, PNG, GIF, WEBP or AVIF. Maximum 5 MB.</div>
+      <div class="error" id="errorMessage" role="alert"></div>
+    </form>
+  </main>
+</div>
+<script>
+const messagesArea = document.getElementById("messagesArea");
+const chatStatus = document.getElementById("chatStatus");
+const messageInput = document.getElementById("messageInput");
+const imageInput = document.getElementById("imageInput");
+const sendButton = document.getElementById("sendButton");
+const errorMessage = document.getElementById("errorMessage");
+let lastMessageId = 0;
+let loading = false;
+
+function showError(message) {
+  errorMessage.textContent = message || "";
+}
+
+function renderMessage(item) {
+  const bubble = document.createElement("div");
+  bubble.className = "message " + (item.sender_is_staff ? "staff" : "guest");
+
+  if (item.message) {
+    const text = document.createElement("div");
+    text.textContent = item.message;
+    bubble.appendChild(text);
+  }
+
+  if (item.image_url) {
+    const img = document.createElement("img");
+    img.src = item.image_url;
+    img.alt = "Attached image";
+    img.loading = "lazy";
+    bubble.appendChild(img);
+  }
+
+  const time = document.createElement("time");
+  time.textContent = (item.sender_is_staff ? "Customer Service · " : "You · ") + (item.created_at || "");
+  bubble.appendChild(time);
+  messagesArea.appendChild(bubble);
+  messagesArea.scrollTop = messagesArea.scrollHeight;
+}
+
+async function loadMessages() {
+  if (loading) return;
+  loading = true;
+  try {
+    const response = await fetch("/api/guest-support/messages?after=" + lastMessageId, {
+      credentials: "same-origin"
+    });
+    const data = await response.json();
+    if (!response.ok || data.status !== "success") {
+      throw new Error(data.message || "Could not load messages");
+    }
+
+    if (lastMessageId === 0 && data.messages.length === 0) {
+      messagesArea.innerHTML = '<div class="empty">Welcome! Send us a message and our team will assist you.</div>';
+    } else if (data.messages.length) {
+      const empty = messagesArea.querySelector(".empty");
+      if (empty) empty.remove();
+      data.messages.forEach(item => {
+        renderMessage(item);
+        lastMessageId = Math.max(lastMessageId, Number(item.id) || 0);
+      });
+    }
+    chatStatus.textContent = "● Connected · Customer Service";
+    showError("");
+  } catch (error) {
+    chatStatus.textContent = "Connection problem";
+    showError(error.message || "Could not connect to customer service.");
+  } finally {
+    loading = false;
+  }
+}
+
+document.getElementById("chatForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const message = messageInput.value.trim();
+  const file = imageInput.files[0];
+
+  if (!message && !file) {
+    showError("Please type a message or attach an image.");
+    return;
+  }
+  if (message.length > 2000) {
+    showError("Your message must be 2000 characters or fewer.");
+    return;
+  }
+  if (file && file.size > 5 * 1024 * 1024) {
+    showError("Image must be 5 MB or smaller.");
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append("message", message);
+  if (file) formData.append("image", file);
+
+  sendButton.disabled = true;
+  showError("");
+  try {
+    const response = await fetch("/api/guest-support/messages", {
+      method: "POST",
+      body: formData,
+      credentials: "same-origin"
+    });
+    const data = await response.json();
+    if (!response.ok || data.status !== "success") {
+      throw new Error(data.message || "Could not send message");
+    }
+    const empty = messagesArea.querySelector(".empty");
+    if (empty) empty.remove();
+    renderMessage(data.message);
+    lastMessageId = Math.max(lastMessageId, Number(data.message.id) || 0);
+    messageInput.value = "";
+    imageInput.value = "";
+  } catch (error) {
+    showError(error.message || "Could not send message. Please try again.");
+  } finally {
+    sendButton.disabled = false;
+  }
+});
+
+async function startChat() {
+  try {
+    const response = await fetch("/api/guest-support/session", {
+      credentials: "same-origin"
+    });
+    const data = await response.json();
+    if (!response.ok || data.status !== "success") {
+      throw new Error(data.message || "Could not start support chat");
+    }
+    await loadMessages();
+    setInterval(loadMessages, 4000);
+  } catch (error) {
+    chatStatus.textContent = "Unable to connect";
+    showError(error.message || "Please refresh the page and try again.");
+  }
+}
+
+startChat();
+</script>
+</body>
+</html>

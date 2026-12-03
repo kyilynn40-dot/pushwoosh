@@ -5,6 +5,7 @@ const multer = require("multer");
 const { DatabaseSync } = require("node:sqlite");
 const path = require("node:path");
 const fs = require("node:fs");
+const crypto = require("node:crypto");
 
 const app = express();
 
@@ -181,6 +182,34 @@ db.exec(`
   )
 `);
 db.exec(`CREATE INDEX IF NOT EXISTS idx_support_messages_user_id_id ON support_messages(user_id, id)`);
+
+// Guest customer support conversations and messages
+db.exec(`
+  CREATE TABLE IF NOT EXISTS guest_support_conversations (
+    id TEXT PRIMARY KEY,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )
+`);
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS guest_support_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    conversation_id TEXT NOT NULL,
+    sender_type TEXT NOT NULL CHECK(sender_type IN ('guest', 'admin')),
+    message TEXT NOT NULL,
+    image_data BLOB,
+    image_mime TEXT,
+    image_name TEXT,
+    guest_read_at TEXT,
+    admin_read_at TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(conversation_id) REFERENCES guest_support_conversations(id)
+  )
+`);
+
+db.exec("CREATE INDEX IF NOT EXISTS idx_guest_support_messages_conversation_id_id ON guest_support_messages(conversation_id, id)");
+
 const supportColumns = db.prepare("PRAGMA table_info(support_messages)").all();
 if (!supportColumns.some(column => column.name === "image_data")) db.exec("ALTER TABLE support_messages ADD COLUMN image_data BLOB");
 if (!supportColumns.some(column => column.name === "image_mime")) db.exec("ALTER TABLE support_messages ADD COLUMN image_mime TEXT");
@@ -345,6 +374,25 @@ const userSession = session({
   }
 });
 
+const guestSessionSecret = crypto
+  .createHash("sha256")
+  .update((process.env.USER_SESSION_SECRET || process.env.SESSION_SECRET || "change-this-local-secret") + ":guest-support-v1")
+  .digest("hex");
+
+const guestSession = session({
+  name: "guest.sid",
+  store: new SqliteSessionStore(db, "guest:"),
+  secret: guestSessionSecret,
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 1000 * 60 * 60 * 8
+  }
+});
+
 app.use((req, res, next) => {
   const adminPaths = [
     "/admin-login.html",
@@ -365,7 +413,11 @@ app.use((req, res, next) => {
     req.path.startsWith("/api/admins/") ||
     req.path.startsWith("/api/products/");
 
-  (isAdminRequest ? adminSession : userSession)(req, res, next);
+  const isGuestRequest =
+    req.path === "/guest-customerservice.html" ||
+    req.path.startsWith("/api/guest-support");
+
+  (isAdminRequest ? adminSession : isGuestRequest ? guestSession : userSession)(req, res, next);
 });
 
 // Secret admin entry point: /kaungxadmin shows the admin login page
@@ -1556,6 +1608,7 @@ app.use((req, res, next) => {
     "/",
     "/index.html",
     "/register.html",
+    "/guest-customerservice.html",
     "/admin-login.html",
     "/admin-logout.html"
   ];
@@ -2595,6 +2648,376 @@ app.get("/api/admin/support/messages/:id/image", requireAdmin, (req, res) => {
   res.send(row.image_data);
 });
 
+
+
+// Guest customer support message formatting
+function formatGuestSupportMessage(row, imagePrefix) {
+  const date = new Date(String(row.created_at).replace(" ", "T") + "Z");
+  return {
+    id: row.id,
+    sender_is_staff: row.sender_type === "admin",
+    message: row.message,
+    image_url: row.image_data ? `${imagePrefix}/${row.id}/image` : null,
+    created_at: date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }),
+    created_date: date.toISOString().slice(0, 10),
+    created_date_display: date.toLocaleDateString("en-US", {
+      year: "numeric", month: "long", day: "2-digit"
+    })
+  };
+}
+
+// Create or retrieve the private guest conversation for this browser session
+app.get("/api/guest-support/session", (req, res) => {
+  try {
+    if (!req.session.guestConversationId) {
+      const conversationId = crypto.randomUUID();
+      db.prepare(`
+        INSERT INTO guest_support_conversations (id)
+        VALUES (?)
+      `).run(conversationId);
+      req.session.guestConversationId = conversationId;
+      return req.session.save((error) => {
+        if (error) {
+          console.error("Guest support session save error:", error);
+          return res.status(500).json({ status: "error", message: "Could not start support chat" });
+        }
+        res.json({ status: "success", conversation_id: conversationId });
+      });
+    }
+
+    const conversation = db.prepare(`
+      SELECT id FROM guest_support_conversations WHERE id = ?
+    `).get(req.session.guestConversationId);
+
+    if (!conversation) {
+      const conversationId = crypto.randomUUID();
+      db.prepare("INSERT INTO guest_support_conversations (id) VALUES (?)").run(conversationId);
+      req.session.guestConversationId = conversationId;
+      return req.session.save((error) => {
+        if (error) {
+          console.error("Guest support session save error:", error);
+          return res.status(500).json({ status: "error", message: "Could not start support chat" });
+        }
+        res.json({ status: "success", conversation_id: conversationId });
+      });
+    }
+
+    res.json({ status: "success", conversation_id: conversation.id });
+  } catch (error) {
+    console.error("Guest support session error:", error);
+    res.status(500).json({ status: "error", message: "Could not start support chat" });
+  }
+});
+
+// Guest loads messages belonging only to the conversation in their server session
+app.get("/api/guest-support/messages", (req, res) => {
+  const conversationId = req.session.guestConversationId;
+  if (!conversationId) {
+    return res.status(400).json({ status: "error", message: "Start a support session first" });
+  }
+
+  const after = Math.max(0, Number.parseInt(req.query.after, 10) || 0);
+  try {
+    db.prepare(`
+      UPDATE guest_support_messages
+      SET guest_read_at = CURRENT_TIMESTAMP
+      WHERE conversation_id = ? AND sender_type = 'admin' AND guest_read_at IS NULL
+    `).run(conversationId);
+
+    const rows = db.prepare(`
+      SELECT id, sender_type, message, image_data, created_at
+      FROM guest_support_messages
+      WHERE conversation_id = ? AND id > ?
+      ORDER BY id ASC
+    `).all(conversationId, after);
+
+    db.prepare(`
+      UPDATE guest_support_conversations
+      SET last_seen_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `).run(conversationId);
+
+    res.json({
+      status: "success",
+      messages: rows.map(row =>
+        formatGuestSupportMessage(row, "/api/guest-support/messages")
+      )
+    });
+  } catch (error) {
+    console.error("Guest support history error:", error);
+    res.status(500).json({ status: "error", message: "Could not load messages" });
+  }
+});
+
+// Guest sends a text message or image
+app.post(
+  "/api/guest-support/messages",
+  (req, res, next) => {
+    if (!req.session.guestConversationId) {
+      return res.status(400).json({ status: "error", message: "Start a support session first" });
+    }
+    next();
+  },
+  supportUpload.single("image"),
+  (req, res) => {
+    const conversationId = req.session.guestConversationId;
+    const message = String(req.body.message || "").trim();
+    const file = req.file;
+
+    if ((!message && !file) || message.length > 2000) {
+      return res.status(400).json({
+        status: "error",
+        message: "Enter a message or attach an image. Text limit is 2000 characters."
+      });
+    }
+
+    try {
+      const result = db.prepare(`
+        INSERT INTO guest_support_messages
+          (conversation_id, sender_type, message, image_data, image_mime, image_name)
+        VALUES (?, 'guest', ?, ?, ?, ?)
+      `).run(
+        conversationId,
+        message,
+        file ? file.buffer : null,
+        file ? file.mimetype : null,
+        file ? file.originalname.slice(0, 255) : null
+      );
+
+      db.prepare(`
+        UPDATE guest_support_conversations
+        SET last_seen_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `).run(conversationId);
+
+      const row = db.prepare(`
+        SELECT id, sender_type, message, image_data, created_at
+        FROM guest_support_messages WHERE id = ?
+      `).get(Number(result.lastInsertRowid));
+
+      res.status(201).json({
+        status: "success",
+        message: formatGuestSupportMessage(row, "/api/guest-support/messages")
+      });
+    } catch (error) {
+      console.error("Guest support message error:", error);
+      res.status(500).json({ status: "error", message: "Could not save message" });
+    }
+  }
+);
+
+// Guest marks staff replies as read
+app.post("/api/guest-support/read", (req, res) => {
+  const conversationId = req.session.guestConversationId;
+  if (!conversationId) {
+    return res.status(400).json({ status: "error", message: "Start a support session first" });
+  }
+
+  const result = db.prepare(`
+    UPDATE guest_support_messages
+    SET guest_read_at = CURRENT_TIMESTAMP
+    WHERE conversation_id = ? AND sender_type = 'admin' AND guest_read_at IS NULL
+  `).run(conversationId);
+
+  res.json({ status: "success", marked_read: result.changes });
+});
+
+// Guest image access is restricted to their own session conversation
+app.get("/api/guest-support/messages/:id/image", (req, res) => {
+  const conversationId = req.session.guestConversationId;
+  if (!conversationId) {
+    return res.status(401).send("Support session required");
+  }
+
+  const messageId = Number(req.params.id);
+  if (!Number.isSafeInteger(messageId) || messageId < 1) {
+    return res.status(400).send("Invalid image ID");
+  }
+
+  const row = db.prepare(`
+    SELECT image_data, image_mime
+    FROM guest_support_messages
+    WHERE id = ? AND conversation_id = ?
+  `).get(messageId, conversationId);
+
+  if (!row || !row.image_data) {
+    return res.status(404).send("Image not found");
+  }
+
+  res.set("Content-Type", row.image_mime);
+  res.set("Cache-Control", "private, no-store");
+  res.send(row.image_data);
+});
+
+// Admin lists guest conversations
+app.get("/api/admin/guest-support/conversations", requireAdmin, (req, res) => {
+  try {
+    const conversations = db.prepare(`
+      SELECT
+        c.id AS conversation_id,
+        latest.message AS last_message,
+        latest.sender_type AS last_sender,
+        latest.created_at AS last_message_at,
+        totals.message_count,
+        COALESCE(unread.unread_count, 0) AS unread_count
+      FROM guest_support_conversations c
+      INNER JOIN (
+        SELECT conversation_id, MAX(id) AS last_id, COUNT(*) AS message_count
+        FROM guest_support_messages
+        GROUP BY conversation_id
+      ) totals ON totals.conversation_id = c.id
+      INNER JOIN guest_support_messages latest ON latest.id = totals.last_id
+      LEFT JOIN (
+        SELECT conversation_id, COUNT(*) AS unread_count
+        FROM guest_support_messages
+        WHERE sender_type = 'guest' AND admin_read_at IS NULL
+        GROUP BY conversation_id
+      ) unread ON unread.conversation_id = c.id
+      ORDER BY latest.id DESC
+    `).all();
+
+    res.json({ status: "success", conversations });
+  } catch (error) {
+    console.error("Admin guest support conversations error:", error);
+    res.status(500).json({ status: "error", message: "Could not load guest conversations" });
+  }
+});
+
+// Admin loads messages in one guest conversation
+app.get("/api/admin/guest-support/conversations/:conversationId/messages", requireAdmin, (req, res) => {
+  const conversationId = String(req.params.conversationId || "");
+  if (!/^[0-9a-f-]{36}$/i.test(conversationId)) {
+    return res.status(400).json({ status: "error", message: "Invalid conversation ID" });
+  }
+
+  const conversation = db.prepare(`
+    SELECT id, created_at, last_seen_at
+    FROM guest_support_conversations WHERE id = ?
+  `).get(conversationId);
+
+  if (!conversation) {
+    return res.status(404).json({ status: "error", message: "Conversation not found" });
+  }
+
+  try {
+    const rows = db.prepare(`
+      SELECT id, sender_type, message, image_data, created_at
+      FROM guest_support_messages
+      WHERE conversation_id = ?
+      ORDER BY id ASC
+    `).all(conversationId);
+
+    res.json({
+      status: "success",
+      conversation,
+      messages: rows.map(row =>
+        formatGuestSupportMessage(row, "/api/admin/guest-support/messages")
+      )
+    });
+  } catch (error) {
+    console.error("Admin guest support history error:", error);
+    res.status(500).json({ status: "error", message: "Could not load guest chat history" });
+  }
+});
+
+// Admin marks guest messages as read
+app.post("/api/admin/guest-support/conversations/:conversationId/read", requireAdmin, (req, res) => {
+  const conversationId = String(req.params.conversationId || "");
+  if (!/^[0-9a-f-]{36}$/i.test(conversationId)) {
+    return res.status(400).json({ status: "error", message: "Invalid conversation ID" });
+  }
+
+  const result = db.prepare(`
+    UPDATE guest_support_messages
+    SET admin_read_at = CURRENT_TIMESTAMP
+    WHERE conversation_id = ? AND sender_type = 'guest' AND admin_read_at IS NULL
+  `).run(conversationId);
+
+  res.json({ status: "success", marked_read: result.changes });
+});
+
+// Admin replies to a guest conversation
+app.post(
+  "/api/admin/guest-support/conversations/:conversationId/messages",
+  requireAdmin,
+  (req, res, next) => {
+    const conversationId = String(req.params.conversationId || "");
+    if (!/^[0-9a-f-]{36}$/i.test(conversationId)) {
+      return res.status(400).json({ status: "error", message: "Invalid conversation ID" });
+    }
+
+    const conversation = db.prepare(`
+      SELECT id FROM guest_support_conversations WHERE id = ?
+    `).get(conversationId);
+
+    if (!conversation) {
+      return res.status(404).json({ status: "error", message: "Conversation not found" });
+    }
+
+    req.guestSupportConversationId = conversationId;
+    next();
+  },
+  supportUpload.single("image"),
+  (req, res) => {
+    const message = String(req.body.message || "").trim();
+    const file = req.file;
+
+    if ((!message && !file) || message.length > 2000) {
+      return res.status(400).json({
+        status: "error",
+        message: "Enter a message or attach an image. Text limit is 2000 characters."
+      });
+    }
+
+    try {
+      const result = db.prepare(`
+        INSERT INTO guest_support_messages
+          (conversation_id, sender_type, message, image_data, image_mime, image_name)
+        VALUES (?, 'admin', ?, ?, ?, ?)
+      `).run(
+        req.guestSupportConversationId,
+        message,
+        file ? file.buffer : null,
+        file ? file.mimetype : null,
+        file ? file.originalname.slice(0, 255) : null
+      );
+
+      const row = db.prepare(`
+        SELECT id, sender_type, message, image_data, created_at
+        FROM guest_support_messages WHERE id = ?
+      `).get(Number(result.lastInsertRowid));
+
+      res.status(201).json({
+        status: "success",
+        message: formatGuestSupportMessage(row, "/api/admin/guest-support/messages")
+      });
+    } catch (error) {
+      console.error("Admin guest support reply error:", error);
+      res.status(500).json({ status: "error", message: "Could not send guest reply" });
+    }
+  }
+);
+
+// Admin image access for guest support messages
+app.get("/api/admin/guest-support/messages/:id/image", requireAdmin, (req, res) => {
+  const messageId = Number(req.params.id);
+  if (!Number.isSafeInteger(messageId) || messageId < 1) {
+    return res.status(400).send("Invalid image ID");
+  }
+
+  const row = db.prepare(`
+    SELECT image_data, image_mime
+    FROM guest_support_messages WHERE id = ?
+  `).get(messageId);
+
+  if (!row || !row.image_data) {
+    return res.status(404).send("Image not found");
+  }
+
+  res.set("Content-Type", row.image_mime);
+  res.set("Cache-Control", "private, no-store");
+  res.send(row.image_data);
+});
 
 if (DATA_DIR) {
   app.use("/uploads", express.static(UPLOAD_ROOT));

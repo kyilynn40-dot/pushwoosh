@@ -28,6 +28,29 @@ body {
   color: white;
 }
 
+.guest-support-link {
+  position: absolute;
+  top: 18px;
+  left: 20px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 13px;
+  border: 1px solid #00dca5;
+  border-radius: 7px;
+  color: #00dca5;
+  background: rgba(17, 27, 37, 0.92);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.guest-support-link:hover {
+  background: #00dca5;
+  color: #202a36;
+}
+
 .brand {
   text-align: center;
   color: #00dca5;
@@ -126,6 +149,9 @@ footer p {
 
 <body>
 <div class="page">
+  <a class="guest-support-link" href="/guest-customerservice.html" aria-label="Contact Customer Service">
+    <span aria-hidden="true">💬</span> Customer Service
+  </a>
 
   <h1 class="brand">Pushwoosh</h1>
   <p class="subtitle">Pushwoosh Workspace</p>

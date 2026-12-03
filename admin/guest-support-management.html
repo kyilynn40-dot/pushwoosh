@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guest Support Management</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#121212;color:#e5e7eb;font-size:13px;overflow:hidden}
+.layout{display:flex;height:100vh}
+.sidebar{width:248px;background:#181818;border-right:1px solid #333;padding:20px 12px;flex-shrink:0;overflow-y:auto}
+.logo{padding:0 10px 20px;font-family:Georgia,serif;font-size:18px;font-weight:bold;line-height:1.5;color:#fff}
+.nav{display:flex;flex-direction:column;gap:5px}
+.nav a{display:flex;align-items:center;min-height:43px;padding:10px 13px;color:#d1d5db;text-decoration:none;border:1px solid transparent;border-radius:8px}
+.nav a:hover{background:#242424;color:#fff;border-color:#353535}
+.nav a.active{background:linear-gradient(135deg,#0d6efd,#2563eb);color:#fff;border-color:#3b82f6}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;background:#111}
+.topbar{height:54px;background:#151515;border-bottom:1px solid #333;display:flex;align-items:center;justify-content:space-between;padding:0 16px;flex-shrink:0}
+.breadcrumb{color:#9ca3af}.breadcrumb b{color:white}
+.logout-btn{display:inline-flex;align-items:center;justify-content:center;background:#dc2626;color:white;border:1px solid #ef4444;padding:8px 18px;border-radius:3px;text-decoration:none}
+.content{flex:1;min-height:0;padding:14px;overflow:hidden}
+.chat-layout{height:100%;display:grid;grid-template-columns:310px minmax(0,1fr);gap:14px;min-height:0}
+.panel{background:#181818;border:1px solid #333;border-radius:5px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.panel-heading{padding:15px 16px;border-bottom:1px solid #333;font-weight:bold;color:#fff;font-size:14px}
+.search-wrap{padding:12px;border-bottom:1px solid #333}
+.search{width:100%;padding:11px 12px;background:#121212;border:1px solid #444;border-radius:4px;color:#fff;outline:none}
+.conversation-list{overflow-y:auto;flex:1}
+.conversation{width:100%;display:block;text-align:left;padding:14px 13px;background:transparent;border:0;border-bottom:1px solid #2c2c2c;color:#e5e7eb;cursor:pointer}
+.conversation:hover{background:#222}
+.conversation.selected{background:#202d42;border-left:3px solid #2563eb;padding-left:10px}
+.conversation-top{display:flex;justify-content:space-between;gap:8px;margin-bottom:7px}
+.conversation-name{font-weight:bold;color:#fff;overflow:hidden;text-overflow:ellipsis}
+.conversation-time{font-size:11px;color:#9ca3af;white-space:nowrap}
+.conversation-preview{font-size:12px;color:#9ca3af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conversation-count{color:#60a5fa;font-size:11px;margin-top:6px}
+.empty-list,.empty-chat{padding:25px;text-align:center;color:#9ca3af}
+.chat-head{padding:14px 17px;border-bottom:1px solid #333;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
+.chat-user{font-size:15px;font-weight:bold;color:#fff}
+.chat-subtitle{font-size:11px;color:#9ca3af;margin-top:5px}
+.messages{flex:1;min-height:0;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:13px}
+.message-row{display:flex;flex-direction:column;max-width:min(75%,620px);align-self:flex-start}
+.message-row.admin{align-self:flex-end;align-items:flex-end}
+.message-sender{font-size:11px;color:#9ca3af;margin:0 5px 5px}
+.message-bubble{padding:10px 13px;border-radius:10px;background:#292929;color:#f3f4f6;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.message-row.admin .message-bubble{background:#174b8d;color:white}
+.message-image{display:block;max-width:min(320px,100%);max-height:260px;object-fit:contain;margin-top:8px;border-radius:7px;cursor:pointer}
+.message-time{font-size:10px;color:#888;margin:5px 5px 0}
+.composer{padding:12px 14px;border-top:1px solid #333;background:#151515}
+.composer textarea{width:100%;min-height:66px;max-height:130px;resize:vertical;padding:11px;background:#101010;border:1px solid #444;border-radius:4px;color:#fff;font:13px Arial;outline:none}
+.composer-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px}
+.attach-btn{padding:8px 12px;background:#292929;border:1px solid #555;color:#ddd;border-radius:4px;cursor:pointer}
+.send-btn{padding:9px 22px;background:#2563eb;border:1px solid #3b82f6;color:white;border-radius:4px;font-weight:bold;cursor:pointer}
+.send-btn:disabled{opacity:.5;cursor:not-allowed}
+.file-name{font-size:11px;color:#9ca3af;margin-left:8px;overflow:hidden;text-overflow:ellipsis}
+.status{font-size:12px;color:#9ca3af}
+.toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);padding:11px 18px;background:#333;color:white;border:1px solid #555;border-radius:5px;z-index:10}
+.image-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:20;align-items:center;justify-content:center;padding:25px}
+.image-modal.open{display:flex}
+.image-modal img{max-width:95vw;max-height:90vh;object-fit:contain}
+.image-modal button{position:absolute;top:15px;right:20px;background:#222;color:white;border:1px solid #666;padding:8px 13px;cursor:pointer}
+@media(max-width:850px){.sidebar{width:190px}.chat-layout{grid-template-columns:250px minmax(0,1fr)}}
+@media(max-width:650px){body{overflow:auto}.layout{min-height:100vh;height:auto}.sidebar{display:none}.main{min-height:100vh}.content{height:calc(100vh - 54px);padding:7px}.chat-layout{grid-template-columns:125px minmax(0,1fr);gap:7px}.conversation{padding:11px 7px}.conversation.selected{padding-left:5px}.conversation-time{display:none}.messages{padding:10px}.message-row{max-width:90%}.composer{padding:8px}.chat-head{padding:10px}.panel-heading{padding:12px 8px}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="logo">Pushwoosh<br>management system</div>
+  <nav class="nav">
+    <a href="staff-usdc.html">USDC Collections</a>
+    <a href="staff.html">Home page</a>
+    <a href="user-management.html">Member management</a>
+    <a href="vip-levels.html">VIP Level Management</a>
+    <a href="withdrawal-management.html">Withdrawal management</a>
+    <a href="deposit-management.html">Deposit management</a>
+    <a href="order-management.html">Order management</a>
+    <a href="product-list.html">Product list</a>
+    <a href="product-evaluation.html">Product evaluation</a>
+    <a href="staff-management.html">User Home Page Editor</a>
+    <a href="customerservice-management.html">Customer Service Management</a>
+    <a class="active" href="guest-support-management.html">Guest Support Management</a>
+  </nav>
+</aside>
+<main class="main">
+  <header class="topbar">
+    <div class="breadcrumb"><b>Dashboard</b> &nbsp;/&nbsp; Guest Support Management</div>
+    <a href="/admin-logout.html" class="logout-btn">Logout</a>
+  </header>
+  <section class="content">
+    <div class="chat-layout">
+      <section class="panel">
+        <div class="panel-heading">Guest Conversations</div>
+        <div class="search-wrap">
+          <input id="conversationSearch" class="search" type="search" placeholder="Search guest conversations..." autocomplete="off">
+        </div>
+        <div id="conversationList" class="conversation-list">
+          <div class="empty-list">Loading guest conversations...</div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="chat-head">
+          <div>
+            <div id="chatTitle" class="chat-user">Select a guest conversation</div>
+            <div id="chatSubtitle" class="chat-subtitle">Choose a guest to view messages</div>
+          </div>
+          <div id="connectionStatus" class="status">Connecting...</div>
+        </div>
+        <div id="messagesArea" class="messages">
+          <div class="empty-chat">Select a guest conversation from the list</div>
+        </div>
+        <form id="replyForm" class="composer">
+          <textarea id="replyText" maxlength="2000" placeholder="Type your reply..." disabled></textarea>
+          <div class="composer-actions">
+            <div style="display:flex;align-items:center;min-width:0">
+              <label class="attach-btn" for="replyImage">Attach image</label>
+              <input id="replyImage" type="file" accept="image/jpeg,image/png,image/gif,image/webp,image/avif" hidden disabled>
+              <span id="fileName" class="file-name"></span>
+            </div>
+            <button id="sendButton" class="send-btn" type="submit" disabled>Send Reply</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </section>
+</main>
+</div>
+<div id="imageModal" class="image-modal" onclick="closeImageModal()">
+  <button type="button" onclick="closeImageModal()">Close</button>
+  <img id="modalImage" alt="Chat attachment">
+</div>
+<script>
+(() => {
+  const listEl = document.getElementById("conversationList");
+  const searchEl = document.getElementById("conversationSearch");
+  const messagesEl = document.getElementById("messagesArea");
+  const titleEl = document.getElementById("chatTitle");
+  const subtitleEl = document.getElementById("chatSubtitle");
+  const statusEl = document.getElementById("connectionStatus");
+  const form = document.getElementById("replyForm");
+  const textEl = document.getElementById("replyText");
+  const imageEl = document.getElementById("replyImage");
+  const fileNameEl = document.getElementById("fileName");
+  const sendButton = document.getElementById("sendButton");
+  let selectedId = null;
+  let conversations = [];
+  let lastMessageId = 0;
+  let busy = false;
+  let searchTimer = null;
+
+  function toast(message) {
+    const old = document.querySelector(".toast");
+    if (old) old.remove();
+    const el = document.createElement("div");
+    el.className = "toast";
+    el.textContent = message;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2800);
+  }
+
+  async function api(url, options = {}) {
+    const response = await fetch(url, { credentials: "same-origin", ...options });
+    if (response.status === 401 || response.status === 403) {
+      statusEl.textContent = "Admin login required";
+      throw new Error("Admin session expired. Please log in again.");
+    }
+    let data;
+    try { data = await response.json(); }
+    catch { throw new Error("Server returned an invalid response."); }
+    if (!response.ok || data.status === "error") {
+      throw new Error(data.message || "Request failed.");
+    }
+    return data;
+  }
+
+  function formatTime(value) {
+    if (!value) return "";
+    const date = new Date(String(value).replace(" ", "T") + (String(value).endsWith("Z") ? "" : "Z"));
+    return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
+  }
+
+  function renderConversations() {
+    listEl.innerHTML = "";
+    if (!conversations.length) {
+      listEl.innerHTML = '<div class="empty-list">No guest conversations yet.</div>';
+      return;
+    }
+    conversations.forEach((item, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "conversation" + (item.conversation_id === selectedId ? " selected" : "");
+      const top = document.createElement("div");
+      top.className = "conversation-top";
+      const name = document.createElement("span");
+      name.className = "conversation-name";
+      name.textContent = "Guest #" + (conversations.length - index);
+      const time = document.createElement("span");
+      time.className = "conversation-time";
+      time.textContent = formatTime(item.last_message_at);
+      top.append(name, time);
+      const preview = document.createElement("div");
+      preview.className = "conversation-preview";
+      preview.textContent = (item.last_sender === "admin" ? "You: " : "Guest: ") + (item.last_message || "Image attachment");
+      button.append(top, preview);
+      if (Number(item.unread_count) > 0) {
+        const count = document.createElement("div");
+        count.className = "conversation-count";
+        count.textContent = item.unread_count + " unread message(s)";
+        button.appendChild(count);
+      }
+      button.addEventListener("click", () => selectConversation(item));
+      listEl.appendChild(button);
+    });
+  }
+
+  async function loadConversations() {
+    try {
+      const data = await api("/api/admin/guest-support/conversations");
+      const previousId = selectedId;
+      conversations = data.conversations || [];
+      renderConversations();
+      if (previousId && !conversations.some(item => item.conversation_id === previousId)) {
+        selectedId = null;
+        resetChat();
+      }
+    } catch (error) {
+      listEl.innerHTML = "";
+      const div = document.createElement("div");
+      div.className = "empty-list";
+      div.textContent = error.message;
+      listEl.appendChild(div);
+    }
+  }
+
+  function resetChat() {
+    titleEl.textContent = "Select a guest conversation";
+    subtitleEl.textContent = "Choose a guest to view messages";
+    messagesEl.innerHTML = '<div class="empty-chat">Select a guest conversation from the list</div>';
+    textEl.disabled = true;
+    imageEl.disabled = true;
+    sendButton.disabled = true;
+    lastMessageId = 0;
+  }
+
+  async function selectConversation(item) {
+    selectedId = item.conversation_id;
+    lastMessageId = 0;
+    titleEl.textContent = "Guest #" + (conversations.findIndex(x => x.conversation_id === selectedId) + 1);
+    subtitleEl.textContent = "Guest support conversation · " + selectedId;
+    textEl.disabled = false;
+    imageEl.disabled = false;
+    sendButton.disabled = false;
+    messagesEl.innerHTML = '<div class="empty-chat">Loading messages...</div>';
+    renderConversations();
+    try {
+      await api("/api/admin/guest-support/conversations/" + encodeURIComponent(selectedId) + "/read", { method: "POST" });
+      await loadMessages(true);
+      await loadConversations();
+    } catch (error) {
+      messagesEl.textContent = error.message;
+    }
+  }
+
+  function appendMessage(item) {
+    const row = document.createElement("div");
+    row.className = "message-row" + (item.sender_is_staff ? " admin" : "");
+    const sender = document.createElement("div");
+    sender.className = "message-sender";
+    sender.textContent = item.sender_is_staff ? "You · Admin" : "Guest";
+    const bubble = document.createElement("div");
+    bubble.className = "message-bubble";
+    if (item.message) bubble.textContent = item.message;
+    if (item.image_url) {
+      const img = document.createElement("img");
+      img.className = "message-image";
+      img.src = item.image_url;
+      img.alt = "Chat attachment";
+      img.addEventListener("click", () => openImageModal(item.image_url));
+      bubble.appendChild(img);
+    }
+    const time = document.createElement("div");
+    time.className = "message-time";
+    time.textContent = item.created_at || "";
+    row.append(sender, bubble, time);
+    messagesEl.appendChild(row);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  async function loadMessages(initial = false) {
+    if (!selectedId || busy) return;
+    busy = true;
+    const currentId = selectedId;
+    try {
+      const data = await api("/api/admin/guest-support/conversations/" + encodeURIComponent(currentId) + "/messages");
+      if (selectedId !== currentId) return;
+      const rows = data.messages || [];
+      if (initial) messagesEl.innerHTML = "";
+      const newRows = rows.filter(item => Number(item.id) > lastMessageId);
+      newRows.forEach(item => {
+        appendMessage(item);
+        lastMessageId = Math.max(lastMessageId, Number(item.id));
+      });
+      if (initial && rows.length === 0) {
+        messagesEl.innerHTML = '<div class="empty-chat">No messages in this conversation.</div>';
+      }
+      statusEl.textContent = "Connected";
+    } catch (error) {
+      statusEl.textContent = error.message;
+    } finally {
+      busy = false;
+    }
+  }
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!selectedId) return;
+    const message = textEl.value.trim();
+    const file = imageEl.files[0];
+    if (!message && !file) return toast("Enter a reply or attach an image.");
+    if (message.length > 2000) return toast("Message limit is 2000 characters.");
+    if (file && file.size > 5 * 1024 * 1024) return toast("Image must be 5 MB or smaller.");
+
+    const formData = new FormData();
+    formData.append("message", message);
+    if (file) formData.append("image", file);
+    sendButton.disabled = true;
+    try {
+      const data = await api("/api/admin/guest-support/conversations/" + encodeURIComponent(selectedId) + "/messages", {
+        method: "POST",
+        body: formData
+      });
+      appendMessage(data.message);
+      lastMessageId = Math.max(lastMessageId, Number(data.message.id));
+      textEl.value = "";
+      imageEl.value = "";
+      fileNameEl.textContent = "";
+      toast("Reply sent.");
+      await loadConversations();
+    } catch (error) {
+      toast(error.message);
+    } finally {
+      sendButton.disabled = false;
+    }
+  });
+
+  imageEl.addEventListener("change", () => {
+    fileNameEl.textContent = imageEl.files[0] ? imageEl.files[0].name : "";
+  });
+
+  searchEl.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    const query = searchEl.value.trim().toLowerCase();
+    searchTimer = setTimeout(() => {
+      if (!query) {
+        renderConversations();
+        return;
+      }
+      const filtered = conversations.filter(item =>
+        String(item.last_message || "").toLowerCase().includes(query) ||
+        String(item.conversation_id || "").toLowerCase().includes(query)
+      );
+      const original = conversations;
+      conversations = filtered;
+      renderConversations();
+      conversations = original;
+    }, 180);
+  });
+
+  window.openImageModal = function(url) {
+    document.getElementById("modalImage").src = url;
+    document.getElementById("imageModal").classList.add("open");
+  };
+  window.closeImageModal = function() {
+    document.getElementById("imageModal").classList.remove("open");
+    document.getElementById("modalImage").src = "";
+  };
+
+  loadConversations();
+  setInterval(() => {
+    loadConversations();
+    loadMessages(false);
+  }, 4000);
+})();
+</script>
+</body>
+</html>
