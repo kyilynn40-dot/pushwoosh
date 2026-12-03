@@ -1146,6 +1146,48 @@ function closeUserPasswordModal() {
     passwordModalUser = null;
 }
 
+async function saveUserUsername() {
+    if (!passwordModalUser) return;
+
+    const input = document.getElementById("operateNewUsername");
+    const username = input.value.trim();
+
+    if (!/^[a-zA-Z0-9_-]{3,30}$/.test(username)) {
+        alert("Username must be 3 to 30 characters and use only letters, numbers, underscores or hyphens.");
+        return;
+    }
+
+    const saveBtn = document.getElementById("operateUsernameSaveBtn");
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Saving...";
+
+    try {
+        const response = await fetch(`/api/users/${passwordModalUser.id}/username`, {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username })
+        });
+        const data = await response.json();
+
+        if (!response.ok || data.status !== "success") {
+            throw new Error(data.message || "Could not update username");
+        }
+
+        passwordModalUser.username = data.username;
+        document.getElementById("operatePasswordUsername").textContent = "User: " + data.username;
+        alert("Username updated successfully.");
+        if (typeof loadRegisteredUsers === "function") {
+            await loadRegisteredUsers();
+        }
+    } catch (error) {
+        alert(error.message || "Could not update username.");
+    } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Save Username";
+    }
+}
+
 async function saveUserCreditScore() {
     if (!passwordModalUser) return;
 
@@ -1241,6 +1283,10 @@ document.addEventListener("DOMContentLoaded", loadRegisteredUsers);
     <div style="width:100%;max-width:420px;background:#fff;color:#111;border-radius:12px;padding:22px;box-shadow:0 12px 40px rgba(0,0,0,.3);">
         <h2 style="margin:0 0 8px;font-size:20px;">Operate User Password</h2>
         <p id="operatePasswordUsername" style="margin:0 0 18px;color:#555;"></p>
+
+        <label for="operateNewUsername" style="display:block;margin-bottom:6px;font-weight:600;">Edit Username</label>
+        <input id="operateNewUsername" type="text" maxlength="30" autocomplete="off" placeholder="Enter new username" style="box-sizing:border-box;width:100%;padding:11px;margin-bottom:8px;border:1px solid #ccc;border-radius:7px;">
+        <button type="button" id="operateUsernameSaveBtn" onclick="saveUserUsername()" style="width:100%;padding:10px 15px;margin-bottom:16px;border:0;border-radius:7px;background:#7c3aed;color:#fff;cursor:pointer;">Save Username</button>
         <label for="operateLoginPassword" style="display:block;margin-bottom:6px;font-weight:600;">New Login Password</label>
         <input id="operateLoginPassword" type="password" autocomplete="new-password" placeholder="Leave blank to keep unchanged" style="box-sizing:border-box;width:100%;padding:11px;margin-bottom:15px;border:1px solid #ccc;border-radius:7px;">
         <label for="operateTransactionPassword" style="display:block;margin-bottom:6px;font-weight:600;">New Transaction Password</label>

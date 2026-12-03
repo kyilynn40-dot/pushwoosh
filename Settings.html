@@ -611,7 +611,7 @@
 
         <div class="wallet-stat">
             <small>Today Earnings</small>
-            <b>0.00</b>
+            <b id="todayEarningsAmount">0.00</b>
         </div>
 
     </div>
@@ -1375,6 +1375,8 @@ fetch("/api/account", {
     if (data.status === "success") {
         document.getElementById("loggedInBalance").textContent =
             Number(data.account.balance).toFixed(2);
+        document.getElementById("todayEarningsAmount").textContent =
+            Number(data.account.today_earnings || 0).toFixed(2);
     }
 })
 .catch(error => {

@@ -862,7 +862,7 @@ button.avatar {
                 Today Earnings
             </small>
 
-            <b>0.00</b>
+            <b id="todayEarningsAmount">0.00</b>
 
         </div>
 
@@ -1653,6 +1653,8 @@ fetch("/api/account", {
     if (data.status === "success") {
         document.getElementById("loggedInBalance").textContent =
             Number(data.account.balance).toFixed(2);
+        document.getElementById("todayEarningsAmount").textContent =
+            Number(data.account.today_earnings || 0).toFixed(2);
         const specialLuckyBonus = Number(data.account.special_lucky_bonus || 0);
         const specialLuckyBonusBox = document.querySelector(".special-lucky-bonus");
         if (specialLuckyBonus > 0) {

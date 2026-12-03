@@ -1189,6 +1189,47 @@ app.post("/api/users/:id/passwords", requireAdmin, async (req, res) => {
   }
 });
 
+// Admin: update a user's username
+app.post("/api/users/:id/username", requireAdmin, (req, res) => {
+  try {
+    const userId = Number(req.params.id);
+    if (!Number.isInteger(userId) || userId < 1) {
+      return res.status(400).json({ status: "error", message: "Invalid user ID" });
+    }
+
+    const username = typeof req.body?.username === "string"
+      ? req.body.username.trim()
+      : "";
+
+    if (!/^[a-zA-Z0-9_-]{3,30}$/.test(username)) {
+      return res.status(400).json({
+        status: "error",
+        message: "Username must be 3 to 30 characters and use only letters, numbers, underscores or hyphens"
+      });
+    }
+
+    const user = db.prepare("SELECT id FROM users WHERE id = ?").get(userId);
+    if (!user) {
+      return res.status(404).json({ status: "error", message: "User not found" });
+    }
+
+    db.prepare("UPDATE users SET username = ? WHERE id = ?").run(username, userId);
+    return res.json({ status: "success", userId, username });
+  } catch (error) {
+    if (String(error.message || "").includes("UNIQUE constraint failed")) {
+      return res.status(409).json({
+        status: "error",
+        message: "This username is already in use"
+      });
+    }
+    console.error("Admin username update error:", error);
+    return res.status(500).json({
+      status: "error",
+      message: "Could not update username"
+    });
+  }
+});
+
 // Manage user balance (admin only)
 app.post("/api/users/:id/balance", requireAdmin, (req, res) => {
   try {
@@ -1620,7 +1661,7 @@ app.delete("/api/admins/:id", requireOwner, (req, res) => {
 app.get("/api/account", (req, res) => {
   if (req.session.user) {
     const user = db.prepare(`
-      SELECT id, username, balance, special_lucky_bonus, credit_score, my_invite_code, profile_image, wallet_address
+      SELECT id, username, phone, balance, special_lucky_bonus, credit_score, my_invite_code, profile_image, wallet_address
 FROM users
 WHERE id = ?
     `).get(req.session.user.id);
@@ -1632,12 +1673,53 @@ WHERE id = ?
       });
     }
 
+    const easternDateFormatter = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    });
+
+    const getEasternDateKey = (date) => {
+      const parts = Object.fromEntries(
+        easternDateFormatter.formatToParts(date).map(part => [part.type, part.value])
+      );
+      return `${parts.year}-${parts.month}-${parts.day}`;
+    };
+
+    const todayEasternDate = getEasternDateKey(new Date());
+
+    const todayOrderRows = db.prepare(`
+      SELECT commission_amount, completed_at
+      FROM orders
+      WHERE user_id = ?
+        AND status = 'completed'
+        AND completed_at IS NOT NULL
+    `).all(user.id);
+
+    const todayEarningsCents = todayOrderRows.reduce((total, order) => {
+      const completedAt = new Date(
+        `${String(order.completed_at).replace(" ", "T")}Z`
+      );
+
+      if (
+        !Number.isNaN(completedAt.getTime()) &&
+        getEasternDateKey(completedAt) === todayEasternDate
+      ) {
+        return total + Math.round(Number(order.commission_amount || 0) * 100);
+      }
+
+      return total;
+    }, 0);
+
     return res.json({
       status: "success",
       account: {
     id: user.id,
     username: user.username,
+    phone: user.phone || "",
     balance: user.balance,
+    today_earnings: todayEarningsCents / 100,
     special_lucky_bonus: user.special_lucky_bonus,
     credit_score: user.credit_score,
     my_invite_code: user.my_invite_code,
