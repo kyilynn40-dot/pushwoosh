@@ -359,6 +359,32 @@
     }
 }
 
+    .special-lucky-bonus {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 14px;
+        padding: 11px 13px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.10);
+        position: relative;
+        z-index: 2;
+    }
+    .special-lucky-bonus-title {
+        font-size: 13px;
+        font-weight: bold;
+    }
+    .special-lucky-bonus-value {
+        font-size: 18px;
+        font-weight: 900;
+        white-space: nowrap;
+    }
+    .special-lucky-bonus-value #specialLuckyBonusAmount {
+        font-size: 28px;
+        font-weight: 900;
+    }
+
     .wallet-tabs{
         position:relative;
         z-index:2;
@@ -753,11 +779,12 @@ button.avatar {
             <div class="credit-bar-wrapper">
                 <div
                     class="credit-bar"
+                    id="creditScoreBar"
                     style="width:100%;"
                 ></div>
             </div>
 
-            100%
+            <span id="creditScoreValue">100%</span>
         </div>
     </div>
 </div>
@@ -787,6 +814,13 @@ button.avatar {
     
 
     
+
+    <div class="special-lucky-bonus">
+        <span class="special-lucky-bonus-title">Special Lucky Bonus</span>
+        <div class="special-lucky-bonus-value">
+            <span id="specialLuckyBonusAmount">0.00</span> USD
+        </div>
+    </div>
 
     <div class="wallet-tabs" data-wallet-tabs>
         <button class="active" type="button" data-wallet-tab="today">
@@ -1619,6 +1653,15 @@ fetch("/api/account", {
     if (data.status === "success") {
         document.getElementById("loggedInBalance").textContent =
             Number(data.account.balance).toFixed(2);
+        document.getElementById("specialLuckyBonusAmount").textContent =
+            Number(data.account.special_lucky_bonus || 0).toFixed(2);
+        const creditScore = Math.min(
+            100,
+            Math.max(0, Number(data.account.credit_score ?? 100))
+        );
+        document.getElementById("creditScoreBar").style.width = creditScore + "%";
+        document.getElementById("creditScoreValue").textContent =
+            creditScore.toFixed(2).replace(/\.?0+$/, "") + "%";
     }
 })
 .catch(error => {

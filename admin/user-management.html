@@ -622,6 +622,7 @@
                     <th>Phone</th>
                     <th>Gender</th>
                     <th>Balance</th>
+                    <th>Special Lucky Bonus</th>
                     <th>Invite Code</th>
                     <th>Registration Date</th>
                     <th>Registration IP</th>
@@ -632,7 +633,7 @@
             </thead>
             <tbody id="usersTableBody">
                 <tr>
-                    <td colspan="11" class="users-loading">Loading users...</td>
+                    <td colspan="12" class="users-loading">Loading users...</td>
                 </tr>
             </tbody>
         </table>
@@ -950,6 +951,47 @@ async function manageUserBalance(user) {
     }
 }
 
+async function manageSpecialLuckyBonus(user) {
+    const action = prompt("Manage Special Lucky Bonus for " + user.username +
+        "\nType: add, deduct, or set");
+    if (!action) return;
+
+    const selectedAction = action.trim().toLowerCase();
+    if (!["add", "deduct", "set"].includes(selectedAction)) {
+        alert("Invalid action. Use add, deduct, or set.");
+        return;
+    }
+
+    const amountInput = prompt("Enter Special Lucky Bonus amount (USD):");
+    if (amountInput === null) return;
+
+    const amount = Number(amountInput);
+    if (!Number.isFinite(amount) || amount < 0 ||
+        (selectedAction !== "set" && amount === 0)) {
+        alert("Please enter a valid amount.");
+        return;
+    }
+
+    try {
+        const response = await fetch("/api/users/" + encodeURIComponent(user.id) +
+            "/special-lucky-bonus", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ action: selectedAction, amount })
+            });
+        const data = await response.json();
+        if (!response.ok || data.status !== "success") {
+            throw new Error(data.message || "Bonus update failed");
+        }
+        alert("Special Lucky Bonus updated: " +
+            Number(data.special_lucky_bonus).toFixed(2) + " USD");
+        await loadRegisteredUsers();
+    } catch (error) {
+        alert(error.message || "Could not update Special Lucky Bonus");
+    }
+}
+
 async function loadRegisteredUsers(){
     const tbody = document.getElementById("usersTableBody");
     if(!tbody) return;
@@ -967,7 +1009,7 @@ async function loadRegisteredUsers(){
         const users = data.users || [];
         tbody.innerHTML = "";
         if(users.length === 0){
-            tbody.innerHTML = `<tr><td colspan="8" class="users-loading">No registered users found</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="12" class="users-loading">No registered users found</td></tr>`;
             return;
         }
         users.forEach(user => {
@@ -978,6 +1020,7 @@ async function loadRegisteredUsers(){
                 user.phone || "-",
                 user.gender || "-",
                 Number(user.balance || 0).toFixed(2) + " USD",
+                Number(user.special_lucky_bonus || 0).toFixed(2) + " USD",
                 user.my_invite_code || "-",
                 user.created_at || "-",
                 user.register_ip || "-",
@@ -987,7 +1030,7 @@ async function loadRegisteredUsers(){
             values.forEach((value, index) => {
                 const td = document.createElement("td");
 
-                if (index === 8) {
+                if (index === 9) {
                     const badge = document.createElement("span");
                     badge.className = value === "Online"
                         ? "user-status-badge online"
@@ -1007,6 +1050,13 @@ async function loadRegisteredUsers(){
             manageBtn.className = "manage-user-btn manage-btn";
             manageBtn.addEventListener("click", () => manageUserBalance(user));
             manageTd.appendChild(manageBtn);
+            const bonusBtn = document.createElement("button");
+            bonusBtn.type = "button";
+            bonusBtn.textContent = "Lucky Bonus";
+            bonusBtn.className = "manage-user-btn";
+            bonusBtn.style.marginLeft = "6px";
+            bonusBtn.addEventListener("click", () => manageSpecialLuckyBonus(user));
+            manageTd.appendChild(bonusBtn);
 
             const resetBtn = document.createElement("button");
             resetBtn.type = "button";
@@ -1083,6 +1133,8 @@ function openUserPasswordModal(user) {
     document.getElementById("operatePasswordUsername").textContent = "User: " + (user.username || user.id);
     document.getElementById("operateLoginPassword").value = "";
     document.getElementById("operateTransactionPassword").value = "";
+    document.getElementById("operateCreditScore").value =
+        Number(user.credit_score ?? 100);
     document.getElementById("operatePasswordModal").style.display = "flex";
 }
 
@@ -1090,7 +1142,51 @@ function closeUserPasswordModal() {
     document.getElementById("operatePasswordModal").style.display = "none";
     document.getElementById("operateLoginPassword").value = "";
     document.getElementById("operateTransactionPassword").value = "";
+    document.getElementById("operateCreditScore").value = "";
     passwordModalUser = null;
+}
+
+async function saveUserCreditScore() {
+    if (!passwordModalUser) return;
+
+    const input = document.getElementById("operateCreditScore");
+    const creditScore = Number(input.value);
+
+    if (input.value.trim() === "" || !Number.isFinite(creditScore) ||
+        creditScore < 0 || creditScore > 100) {
+        alert("Credit Score must be between 0 and 100.");
+        return;
+    }
+
+    const saveBtn = document.getElementById("operateCreditScoreSaveBtn");
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Saving...";
+
+    try {
+        const response = await fetch(
+            "/api/users/" + encodeURIComponent(passwordModalUser.id) + "/credit-score",
+            {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ credit_score: creditScore })
+            }
+        );
+
+        const result = await response.json();
+        if (!response.ok || result.status !== "success") {
+            throw new Error(result.message || "Could not update Credit Score.");
+        }
+
+        passwordModalUser.credit_score = result.credit_score;
+        alert("Credit Score updated successfully: " + result.credit_score + "%");
+        await loadRegisteredUsers();
+    } catch (error) {
+        alert("Credit Score update failed: " + error.message);
+    } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Save Credit Score";
+    }
 }
 
 async function saveUserPasswords() {
@@ -1149,6 +1245,9 @@ document.addEventListener("DOMContentLoaded", loadRegisteredUsers);
         <input id="operateLoginPassword" type="password" autocomplete="new-password" placeholder="Leave blank to keep unchanged" style="box-sizing:border-box;width:100%;padding:11px;margin-bottom:15px;border:1px solid #ccc;border-radius:7px;">
         <label for="operateTransactionPassword" style="display:block;margin-bottom:6px;font-weight:600;">New Transaction Password</label>
         <input id="operateTransactionPassword" type="password" autocomplete="new-password" placeholder="Leave blank to keep unchanged" style="box-sizing:border-box;width:100%;padding:11px;margin-bottom:18px;border:1px solid #ccc;border-radius:7px;">
+        <label for="operateCreditScore" style="display:block;margin-bottom:6px;font-weight:600;">Credit Score (%)</label>
+        <input id="operateCreditScore" type="number" min="0" max="100" step="0.01" style="box-sizing:border-box;width:100%;padding:11px;margin-bottom:10px;border:1px solid #ccc;border-radius:7px;">
+        <button type="button" id="operateCreditScoreSaveBtn" onclick="saveUserCreditScore()" style="width:100%;padding:10px 15px;margin-bottom:16px;border:0;border-radius:7px;background:#0d9488;color:#fff;cursor:pointer;">Save Credit Score</button>
         <div style="display:flex;justify-content:flex-end;gap:8px;">
             <button type="button" onclick="closeUserPasswordModal()" style="padding:10px 15px;border:1px solid #ccc;border-radius:7px;background:#eee;cursor:pointer;">Cancel</button>
             <button type="button" id="operatePasswordSaveBtn" onclick="saveUserPasswords()" style="padding:10px 15px;border:0;border-radius:7px;background:#2563eb;color:#fff;cursor:pointer;">Save Password</button>

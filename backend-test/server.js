@@ -111,6 +111,18 @@ if (!userColumns.some(column => column.name === "balance")) {
     ADD COLUMN balance REAL NOT NULL DEFAULT 5
   `);
 }
+
+// Special Lucky Bonus is separate from the main wallet balance
+const bonusColumns = db.prepare("PRAGMA table_info(users)").all();
+if (!bonusColumns.some(column => column.name === "special_lucky_bonus")) {
+  db.exec("ALTER TABLE users ADD COLUMN special_lucky_bonus REAL NOT NULL DEFAULT 0");
+}
+
+ // Credit Score is managed separately for each user
+const creditScoreColumns = db.prepare("PRAGMA table_info(users)").all();
+if (!creditScoreColumns.some(column => column.name === "credit_score")) {
+  db.exec("ALTER TABLE users ADD COLUMN credit_score REAL NOT NULL DEFAULT 100");
+}
 // Wallet address migration
 const walletColumns = db.prepare("PRAGMA table_info(users)").all();
 if (!walletColumns.some(column => column.name === "wallet_address")) {
@@ -1080,7 +1092,7 @@ VALUES (?, ?, ?, ?, ?, ?, ?, 5, ?, ?)
 app.get("/api/users", requireAdmin, (req, res) => {
   const users = db.prepare(`
     SELECT id, username, phone, gender, invite_code,
-           balance, my_invite_code, created_at, register_ip, last_login_at, last_seen_at
+           balance, special_lucky_bonus, credit_score, my_invite_code, created_at, register_ip, last_login_at, last_seen_at
     FROM users
     ORDER BY id DESC
   `).all();
@@ -1229,6 +1241,79 @@ app.post("/api/users/:id/balance", requireAdmin, (req, res) => {
   } catch (error) {
     console.error("Balance update error:", error);
     res.status(500).json({ status: "error", message: "Could not update balance" });
+  }
+});
+
+// Manage Special Lucky Bonus separately from wallet balance (admin only)
+app.post("/api/users/:id/special-lucky-bonus", requireAdmin, (req, res) => {
+  try {
+    const userId = Number(req.params.id);
+    const { action, amount } = req.body || {};
+    const value = Number(amount);
+
+    if (!Number.isInteger(userId) || userId < 1) {
+      return res.status(400).json({ status: "error", message: "Invalid user ID" });
+    }
+
+    if (!["add", "deduct", "set"].includes(action) ||
+        !Number.isFinite(value) || value < 0 || value > 1000000000 ||
+        (action !== "set" && value === 0)) {
+      return res.status(400).json({ status: "error", message: "Invalid action or amount" });
+    }
+
+    const user = db.prepare(
+      "SELECT id, special_lucky_bonus FROM users WHERE id = ?"
+    ).get(userId);
+
+    if (!user) {
+      return res.status(404).json({ status: "error", message: "User not found" });
+    }
+
+    const currentBonus = Number(user.special_lucky_bonus || 0);
+    let newBonus = value;
+    if (action === "add") newBonus = currentBonus + value;
+    if (action === "deduct") newBonus = currentBonus - value;
+
+    if (!Number.isFinite(newBonus) || newBonus < 0 || newBonus > 1000000000) {
+      return res.status(400).json({ status: "error", message: "Invalid bonus amount" });
+    }
+
+    db.prepare("UPDATE users SET special_lucky_bonus = ? WHERE id = ?")
+      .run(newBonus, userId);
+
+    res.json({ status: "success", userId, special_lucky_bonus: newBonus });
+  } catch (error) {
+    console.error("Special Lucky Bonus update error:", error);
+    res.status(500).json({ status: "error", message: "Could not update Special Lucky Bonus" });
+  }
+});
+
+// Update one user's Credit Score percentage (admin only)
+app.post("/api/users/:id/credit-score", requireAdmin, (req, res) => {
+  try {
+    const userId = Number(req.params.id);
+    const creditScore = Number(req.body?.credit_score);
+
+    if (!Number.isInteger(userId) || userId < 1) {
+      return res.status(400).json({ status: "error", message: "Invalid user ID" });
+    }
+
+    if (!Number.isFinite(creditScore) || creditScore < 0 || creditScore > 100) {
+      return res.status(400).json({ status: "error", message: "Credit Score must be between 0 and 100" });
+    }
+
+    const result = db.prepare(
+      "UPDATE users SET credit_score = ? WHERE id = ?"
+    ).run(creditScore, userId);
+
+    if (!result.changes) {
+      return res.status(404).json({ status: "error", message: "User not found" });
+    }
+
+    res.json({ status: "success", userId, credit_score: creditScore });
+  } catch (error) {
+    console.error("Credit Score update error:", error);
+    res.status(500).json({ status: "error", message: "Could not update Credit Score" });
   }
 });
 
@@ -1535,7 +1620,7 @@ app.delete("/api/admins/:id", requireOwner, (req, res) => {
 app.get("/api/account", (req, res) => {
   if (req.session.user) {
     const user = db.prepare(`
-      SELECT id, username, balance, my_invite_code, profile_image, wallet_address
+      SELECT id, username, balance, special_lucky_bonus, credit_score, my_invite_code, profile_image, wallet_address
 FROM users
 WHERE id = ?
     `).get(req.session.user.id);
@@ -1553,6 +1638,8 @@ WHERE id = ?
     id: user.id,
     username: user.username,
     balance: user.balance,
+    special_lucky_bonus: user.special_lucky_bonus,
+    credit_score: user.credit_score,
     my_invite_code: user.my_invite_code,
         profile_image: user.profile_image,
         wallet_address: user.wallet_address || ""
