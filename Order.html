@@ -815,7 +815,7 @@ button.avatar {
 
     
 
-    <div class="special-lucky-bonus">
+    <div class="special-lucky-bonus" style="display: none;">
         <span class="special-lucky-bonus-title">Special Lucky Bonus</span>
         <div class="special-lucky-bonus-value">
             <span id="specialLuckyBonusAmount">0.00</span> USD
@@ -1653,8 +1653,15 @@ fetch("/api/account", {
     if (data.status === "success") {
         document.getElementById("loggedInBalance").textContent =
             Number(data.account.balance).toFixed(2);
-        document.getElementById("specialLuckyBonusAmount").textContent =
-            Number(data.account.special_lucky_bonus || 0).toFixed(2);
+        const specialLuckyBonus = Number(data.account.special_lucky_bonus || 0);
+        const specialLuckyBonusBox = document.querySelector(".special-lucky-bonus");
+        if (specialLuckyBonus > 0) {
+            document.getElementById("specialLuckyBonusAmount").textContent =
+                specialLuckyBonus.toFixed(2);
+            specialLuckyBonusBox.style.display = "";
+        } else {
+            specialLuckyBonusBox.style.display = "none";
+        }
         const creditScore = Math.min(
             100,
             Math.max(0, Number(data.account.credit_score ?? 100))
