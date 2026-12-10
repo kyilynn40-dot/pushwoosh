@@ -2049,6 +2049,50 @@ app.post("/api/workbench/heartbeat", (req, res) => {
   });
 });
 
+
+// US Eastern calendar-day boundaries converted to UTC (DST-aware).
+const easternDayDateFormatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  year: "numeric", month: "2-digit", day: "2-digit"
+});
+const easternDayTimeFormatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  year: "numeric", month: "2-digit", day: "2-digit",
+  hour: "2-digit", minute: "2-digit", second: "2-digit",
+  hourCycle: "h23"
+});
+
+function getEasternDayUtcBounds(date = new Date()) {
+  const parts = Object.fromEntries(
+    easternDayDateFormatter.formatToParts(date).map(p => [p.type, p.value])
+  );
+  const y = Number(parts.year), m = Number(parts.month), d = Number(parts.day);
+
+  function midnightUtc(year, month, day) {
+    const target = Date.UTC(year, month - 1, day);
+    let guess = target;
+    for (let i = 0; i < 4; i++) {
+      const p = Object.fromEntries(
+        easternDayTimeFormatter.formatToParts(new Date(guess))
+          .map(part => [part.type, part.value])
+      );
+      const actual = Date.UTC(
+        Number(p.year), Number(p.month) - 1, Number(p.day),
+        Number(p.hour), Number(p.minute), Number(p.second)
+      );
+      guess += target - actual;
+    }
+    return new Date(guess);
+  }
+
+  const next = new Date(Date.UTC(y, m - 1, d + 1));
+  const sql = value => value.toISOString().slice(0, 19).replace("T", " ");
+  return {
+    start: sql(midnightUtc(y, m, d)),
+    end: sql(midnightUtc(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate()))
+  };
+}
+
 app.get("/api/workbench/products", (req, res) => {
   if (!req.session.user) {
     return res.status(401).json({
@@ -2111,15 +2155,20 @@ app.get("/api/workbench/products", (req, res) => {
     }
 
     // No assignment: preserve the original automatic product selection.
+    const { start: easternDayStart, end: easternDayEnd } = getEasternDayUtcBounds();
     const products = db.prepare(
       `SELECT * FROM products p
        WHERE p.price <= ?
        AND NOT EXISTS (
          SELECT 1 FROM orders o
-         WHERE o.user_id = ? AND o.product_id = p.id AND o.status = 'completed'
+         WHERE o.user_id = ?
+           AND o.product_id = p.id
+           AND o.status = 'completed'
+           AND o.completed_at >= ?
+           AND o.completed_at < ?
        )
        ORDER BY p.price DESC, p.id DESC`
-    ).all(balance, userId);
+    ).all(balance, userId, easternDayStart, easternDayEnd);
 
     return res.json({
       status: "success",
@@ -2369,6 +2418,7 @@ app.post("/api/workbench/orders", (req, res) => {
       ).get(assignment.product_id);
 
     } else {
+      const { start: easternDayStart, end: easternDayEnd } = getEasternDayUtcBounds();
       product = db.prepare(`
         SELECT * FROM products p
         WHERE p.price <= ?
@@ -2377,10 +2427,12 @@ app.post("/api/workbench/orders", (req, res) => {
             WHERE o.user_id = ?
               AND o.product_id = p.id
               AND o.status = 'completed'
+              AND o.completed_at >= ?
+              AND o.completed_at < ?
           )
         ORDER BY p.price DESC, p.id DESC
         LIMIT 1
-      `).get(user.balance, userId);
+      `).get(user.balance, userId, easternDayStart, easternDayEnd);
 
       if (!product) {
         db.exec("ROLLBACK");
