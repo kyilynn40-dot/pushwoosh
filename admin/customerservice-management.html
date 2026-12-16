@@ -183,13 +183,13 @@ body{margin:0;font-family:Arial,sans-serif;background:#121212;color:#e5e7eb;font
 
   async function api(url, options = {}) {
     const response = await fetch(url, { credentials: "same-origin", ...options });
-    if (response.status === 401 || response.status === 403) {
-      statusEl.textContent = "Admin login required";
-      throw new Error("Admin session expired. Please log in again.");
-    }
     let data;
     try { data = await response.json(); }
-    catch { throw new Error("Server returned an invalid response."); }
+    catch { throw new Error("Server returned an invalid response (HTTP " + response.status + ")."); }
+    if (response.status === 401 || response.status === 403) {
+      statusEl.textContent = data.message || "Admin access denied";
+      throw new Error(data.message || "Admin access denied. Please log in again.");
+    }
     if (!response.ok || data.status === "error") {
       throw new Error(data.message || "Request failed.");
     }
