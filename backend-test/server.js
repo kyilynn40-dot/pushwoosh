@@ -1815,16 +1815,6 @@ app.use((req, res, next) => {
         return res.redirect("/admin-login.html");
       }
 
-      // Customer Service page is restricted to the Owner account.
-      if (req.path === "/admin/customerservice-management.html") {
-        const currentAdmin = db.prepare(
-          "SELECT role FROM admins WHERE id = ?"
-        ).get(req.session.admin.id);
-
-        if (!currentAdmin || currentAdmin.role !== "owner") {
-          return res.status(403).send("Owner permission required");
-        }
-      }
     } else {
       // Normal website pages require User login only
       if (!req.session.user) {
