@@ -2778,11 +2778,11 @@ app.get("/api/admin/support/conversations", requireOwner, (req, res) => {
         WHERE sender_type = 'user' AND admin_read_at IS NULL
         GROUP BY user_id
       ) unread ON unread.user_id = u.id
-      WHERE u.username LIKE ? ESCAPE '\\\\'
+      WHERE u.username LIKE ?
         AND NOT EXISTS (
           SELECT 1 FROM customer_service_hidden_users hidden
           WHERE hidden.user_id = u.id
-        ) '\\'
+        )
       ORDER BY latest.id DESC
     `).all("%" + search + "%");
 
