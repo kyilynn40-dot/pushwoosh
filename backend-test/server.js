@@ -222,6 +222,18 @@ db.exec(`
 
 db.exec("CREATE INDEX IF NOT EXISTS idx_guest_support_messages_conversation_id_id ON guest_support_messages(conversation_id, id)");
 
+// Conversations hidden only from the Owner's guest-support list.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS guest_support_owner_hidden_conversations (
+    conversation_id TEXT PRIMARY KEY,
+    hidden_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    hidden_by_admin INTEGER,
+    FOREIGN KEY(conversation_id) REFERENCES guest_support_conversations(id),
+    FOREIGN KEY(hidden_by_admin) REFERENCES admins(id)
+  )
+`);
+
+
 const supportColumns = db.prepare("PRAGMA table_info(support_messages)").all();
 if (!supportColumns.some(column => column.name === "image_data")) db.exec("ALTER TABLE support_messages ADD COLUMN image_data BLOB");
 if (!supportColumns.some(column => column.name === "image_mime")) db.exec("ALTER TABLE support_messages ADD COLUMN image_mime TEXT");
@@ -1792,6 +1804,17 @@ app.use((req, res, next) => {
       if (!req.session.admin) {
         return res.redirect("/admin-login.html");
       }
+
+      // Customer Service page is restricted to the Owner account.
+      if (req.path === "/admin/customerservice-management.html") {
+        const currentAdmin = db.prepare(
+          "SELECT role FROM admins WHERE id = ?"
+        ).get(req.session.admin.id);
+
+        if (!currentAdmin || currentAdmin.role !== "owner") {
+          return res.status(403).send("Owner permission required");
+        }
+      }
     } else {
       // Normal website pages require User login only
       if (!req.session.user) {
@@ -2607,7 +2630,7 @@ app.post("/api/workbench/support/read", (req, res) => {
   res.json({ status: "success", marked_read: result.changes });
 });
 
-app.get("/api/admin/support/unread", requireAdmin, (req, res) => {
+app.get("/api/admin/support/unread", requireOwner, (req, res) => {
   try {
     const conversations = db.prepare(`
       SELECT user_id, COUNT(*) AS unread_count
@@ -2623,7 +2646,7 @@ app.get("/api/admin/support/unread", requireAdmin, (req, res) => {
   }
 });
 
-app.post("/api/admin/support/conversations/:userId/read", requireAdmin, (req, res) => {
+app.post("/api/admin/support/conversations/:userId/read", requireOwner, (req, res) => {
   const userId = Number(req.params.userId);
   if (!Number.isSafeInteger(userId) || userId < 1) {
     return res.status(400).json({ status: "error", message: "Invalid user ID" });
@@ -2719,7 +2742,7 @@ app.get("/api/workbench/support/messages/:id/image", (req, res) => {
 });
 
 
-app.get("/api/admin/support/conversations", requireAdmin, (req, res) => {
+app.get("/api/admin/support/conversations", requireOwner, (req, res) => {
   const search = String(req.query.search || "").trim().slice(0, 100);
 
   try {
@@ -2756,7 +2779,7 @@ app.get("/api/admin/support/conversations", requireAdmin, (req, res) => {
   }
 });
 
-app.get("/api/admin/support/conversations/:userId/messages", requireAdmin, (req, res) => {
+app.get("/api/admin/support/conversations/:userId/messages", requireOwner, (req, res) => {
   const userId = Number(req.params.userId);
   if (!Number.isSafeInteger(userId) || userId < 1) {
     return res.status(400).json({ status: "error", message: "Invalid user ID" });
@@ -2792,7 +2815,7 @@ app.get("/api/admin/support/conversations/:userId/messages", requireAdmin, (req,
 
 app.post(
   "/api/admin/support/conversations/:userId/messages",
-  requireAdmin,
+  requireOwner,
   (req, res, next) => {
     const userId = Number(req.params.userId);
     if (!Number.isSafeInteger(userId) || userId < 1) {
@@ -2848,7 +2871,7 @@ app.post(
   }
 );
 
-app.get("/api/admin/support/messages/:id/image", requireAdmin, (req, res) => {
+app.get("/api/admin/support/messages/:id/image", requireOwner, (req, res) => {
   const messageId = Number(req.params.id);
   if (!Number.isSafeInteger(messageId) || messageId < 1) {
     return res.status(400).send("Invalid image ID");
@@ -3094,13 +3117,58 @@ app.get("/api/admin/guest-support/conversations", requireAdmin, (req, res) => {
         WHERE sender_type = 'guest' AND admin_read_at IS NULL
         GROUP BY conversation_id
       ) unread ON unread.conversation_id = c.id
+      WHERE (
+        SELECT role FROM admins WHERE id = ?
+      ) != 'owner'
+      OR NOT EXISTS (
+        SELECT 1 FROM guest_support_owner_hidden_conversations hidden
+        WHERE hidden.conversation_id = c.id
+      )
       ORDER BY latest.id DESC
-    `).all();
+    `).all(req.session.admin.id);
 
     res.json({ status: "success", conversations });
   } catch (error) {
     console.error("Admin guest support conversations error:", error);
     res.status(500).json({ status: "error", message: "Could not load guest conversations" });
+  }
+});
+
+// Owner hides selected guest conversations from the Owner's list only.
+app.post("/api/admin/guest-support/conversations/hide", requireOwner, (req, res) => {
+  try {
+    const ids = req.body && req.body.conversationIds;
+    if (!Array.isArray(ids) || ids.length < 1 || ids.length > 200) {
+      return res.status(400).json({
+        status: "error",
+        message: "Select between 1 and 200 conversations."
+      });
+    }
+
+    const uniqueIds = [...new Set(ids.map(id => String(id || "")))];
+    if (uniqueIds.some(id => !/^[0-9a-f-]{36}$/i.test(id))) {
+      return res.status(400).json({ status: "error", message: "Invalid conversation ID." });
+    }
+
+    const insertHidden = db.prepare(`
+      INSERT OR IGNORE INTO guest_support_owner_hidden_conversations
+        (conversation_id, hidden_by_admin)
+      SELECT id, ? FROM guest_support_conversations WHERE id = ?
+    `);
+
+    const hideMany = db.transaction(() => {
+      let hiddenCount = 0;
+      for (const id of uniqueIds) {
+        hiddenCount += insertHidden.run(req.session.admin.id, id).changes;
+      }
+      return hiddenCount;
+    });
+
+    const hiddenCount = hideMany();
+    res.json({ status: "success", hidden_count: hiddenCount });
+  } catch (error) {
+    console.error("Hide guest conversations error:", error);
+    res.status(500).json({ status: "error", message: "Could not hide conversations." });
   }
 });
 

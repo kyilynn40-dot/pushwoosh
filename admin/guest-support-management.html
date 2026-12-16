@@ -61,6 +61,7 @@ body{margin:0;font-family:Arial,sans-serif;background:#121212;color:#e5e7eb;font
 @media(max-width:850px){.sidebar{width:190px}.chat-layout{grid-template-columns:250px minmax(0,1fr)}}
 @media(max-width:650px){body{overflow:auto}.layout{min-height:100vh;height:auto}.sidebar{display:none}.main{min-height:100vh}.content{height:calc(100vh - 54px);padding:7px}.chat-layout{grid-template-columns:125px minmax(0,1fr);gap:7px}.conversation{padding:11px 7px}.conversation.selected{padding-left:5px}.conversation-time{display:none}.messages{padding:10px}.message-row{max-width:90%}.composer{padding:8px}.chat-head{padding:10px}.panel-heading{padding:12px 8px}}
 </style>
+    <script src="/admin/owner-menu.js" defer></script>
 </head>
 <body>
 <div class="layout">
@@ -90,6 +91,17 @@ body{margin:0;font-family:Arial,sans-serif;background:#121212;color:#e5e7eb;font
     <div class="chat-layout">
       <section class="panel">
         <div class="panel-heading">Guest Conversations</div>
+        <div id="ownerConversationControls" style="display:none;padding:10px 14px;border-bottom:1px solid #e5e7eb">
+          <label style="display:flex;align-items:center;gap:8px;margin-bottom:9px;font-size:13px">
+            <input id="selectAllConversations" type="checkbox">
+            Select all conversations
+          </label>
+          <button id="hideSelectedConversations" type="button" disabled
+            style="padding:8px 12px;border:0;border-radius:6px;background:#b91c1c;color:#fff;cursor:pointer">
+            Hide Selected
+          </button>
+          <span id="selectedConversationCount" style="margin-left:9px;font-size:12px;color:#64748b">0 selected</span>
+        </div>
         <div class="search-wrap">
           <input id="conversationSearch" class="search" type="search" placeholder="Search guest conversations..." autocomplete="off">
         </div>
@@ -141,6 +153,12 @@ body{margin:0;font-family:Arial,sans-serif;background:#121212;color:#e5e7eb;font
   const imageEl = document.getElementById("replyImage");
   const fileNameEl = document.getElementById("fileName");
   const sendButton = document.getElementById("sendButton");
+  const ownerControls = document.getElementById("ownerConversationControls");
+  const selectAllEl = document.getElementById("selectAllConversations");
+  const hideSelectedEl = document.getElementById("hideSelectedConversations");
+  const selectedCountEl = document.getElementById("selectedConversationCount");
+  let isOwner = false;
+  const selectedConversationIds = new Set();
   let selectedId = null;
   let conversations = [];
   let lastMessageId = 0;
@@ -178,16 +196,48 @@ body{margin:0;font-family:Arial,sans-serif;background:#121212;color:#e5e7eb;font
     return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
   }
 
+  function updateSelectionControls() {
+    const visibleIds = conversations.map(item => item.conversation_id);
+    const selectedVisible = visibleIds.filter(id => selectedConversationIds.has(id)).length;
+    if (selectedCountEl) selectedCountEl.textContent = selectedConversationIds.size + " selected";
+    if (hideSelectedEl) hideSelectedEl.disabled = selectedConversationIds.size === 0;
+    if (selectAllEl) {
+      selectAllEl.checked = visibleIds.length > 0 && selectedVisible === visibleIds.length;
+      selectAllEl.indeterminate = selectedVisible > 0 && selectedVisible < visibleIds.length;
+    }
+  }
+
   function renderConversations() {
     listEl.innerHTML = "";
     if (!conversations.length) {
       listEl.innerHTML = '<div class="empty-list">No guest conversations yet.</div>';
+      updateSelectionControls();
       return;
     }
+
     conversations.forEach((item, index) => {
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex;align-items:stretch;gap:8px;padding:5px 8px;border-bottom:1px solid #e5e7eb";
+
+      if (isOwner) {
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = selectedConversationIds.has(item.conversation_id);
+        checkbox.setAttribute("aria-label", "Select guest conversation");
+        checkbox.style.cssText = "flex:0 0 auto;width:17px;margin:0 4px;cursor:pointer";
+        checkbox.addEventListener("click", event => event.stopPropagation());
+        checkbox.addEventListener("change", () => {
+          if (checkbox.checked) selectedConversationIds.add(item.conversation_id);
+          else selectedConversationIds.delete(item.conversation_id);
+          updateSelectionControls();
+        });
+        row.appendChild(checkbox);
+      }
+
       const button = document.createElement("button");
       button.type = "button";
       button.className = "conversation" + (item.conversation_id === selectedId ? " selected" : "");
+      button.style.cssText = "flex:1;min-width:0;text-align:left";
       const top = document.createElement("div");
       top.className = "conversation-top";
       const name = document.createElement("span");
@@ -208,10 +258,11 @@ body{margin:0;font-family:Arial,sans-serif;background:#121212;color:#e5e7eb;font
         button.appendChild(count);
       }
       button.addEventListener("click", () => selectConversation(item));
-      listEl.appendChild(button);
+      row.appendChild(button);
+      listEl.appendChild(row);
     });
+    updateSelectionControls();
   }
-
   async function loadConversations() {
     try {
       const data = await api("/api/admin/guest-support/conversations");
@@ -374,7 +425,59 @@ body{margin:0;font-family:Arial,sans-serif;background:#121212;color:#e5e7eb;font
     document.getElementById("modalImage").src = "";
   };
 
-  loadConversations();
+  if (ownerControls) ownerControls.style.display = "none";
+
+  if (hideSelectedEl) {
+    hideSelectedEl.addEventListener("click", async () => {
+      const ids = [...selectedConversationIds];
+      if (!isOwner || ids.length === 0) return;
+      if (!window.confirm("Hide " + ids.length + " selected conversation(s) from the Owner's list? Guest messages will not be deleted.")) return;
+
+      hideSelectedEl.disabled = true;
+      try {
+        await api("/api/admin/guest-support/conversations/hide", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ conversationIds: ids })
+        });
+        ids.forEach(id => selectedConversationIds.delete(id));
+        if (selectedId && ids.includes(selectedId)) {
+          selectedId = null;
+          resetChat();
+        }
+        toast("Selected conversations hidden from the Owner's list.");
+        await loadConversations();
+      } catch (error) {
+        toast(error.message);
+      } finally {
+        updateSelectionControls();
+      }
+    });
+  }
+
+  if (selectAllEl) {
+    selectAllEl.addEventListener("change", () => {
+      conversations.forEach(item => {
+        if (selectAllEl.checked) selectedConversationIds.add(item.conversation_id);
+        else selectedConversationIds.delete(item.conversation_id);
+      });
+      renderConversations();
+    });
+  }
+
+  async function initializeGuestSupport() {
+    try {
+      const data = await api("/api/me");
+      isOwner = !!(data.admin && data.admin.role === "owner");
+      if (ownerControls) ownerControls.style.display = isOwner ? "block" : "none";
+    } catch (error) {
+      isOwner = false;
+      if (ownerControls) ownerControls.style.display = "none";
+    }
+    await loadConversations();
+  }
+
+  initializeGuestSupport();
   setInterval(() => {
     loadConversations();
     loadMessages(false);
