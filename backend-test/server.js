@@ -2640,7 +2640,7 @@ app.post("/api/workbench/support/read", (req, res) => {
   res.json({ status: "success", marked_read: result.changes });
 });
 
-app.get("/api/admin/support/unread", requireOwner, (req, res) => {
+app.get("/api/admin/support/unread", requireAdmin, (req, res) => {
   try {
     const conversations = db.prepare(`
       SELECT user_id, COUNT(*) AS unread_count
@@ -2656,7 +2656,7 @@ app.get("/api/admin/support/unread", requireOwner, (req, res) => {
   }
 });
 
-app.post("/api/admin/support/conversations/:userId/read", requireOwner, (req, res) => {
+app.post("/api/admin/support/conversations/:userId/read", requireAdmin, (req, res) => {
   const userId = Number(req.params.userId);
   if (!Number.isSafeInteger(userId) || userId < 1) {
     return res.status(400).json({ status: "error", message: "Invalid user ID" });
@@ -2752,7 +2752,7 @@ app.get("/api/workbench/support/messages/:id/image", (req, res) => {
 });
 
 
-app.get("/api/admin/support/conversations", requireOwner, (req, res) => {
+app.get("/api/admin/support/conversations", requireAdmin, (req, res) => {
   const search = String(req.query.search || "").trim().slice(0, 100);
 
   try {
@@ -2826,7 +2826,7 @@ app.post("/api/admin/support/conversations/hide", requireOwner, (req, res) => {
   }
 });
 
-app.get("/api/admin/support/conversations/:userId/messages", requireOwner, (req, res) => {
+app.get("/api/admin/support/conversations/:userId/messages", requireAdmin, (req, res) => {
   const userId = Number(req.params.userId);
   if (!Number.isSafeInteger(userId) || userId < 1) {
     return res.status(400).json({ status: "error", message: "Invalid user ID" });
@@ -2862,7 +2862,7 @@ app.get("/api/admin/support/conversations/:userId/messages", requireOwner, (req,
 
 app.post(
   "/api/admin/support/conversations/:userId/messages",
-  requireOwner,
+  requireAdmin,
   (req, res, next) => {
     const userId = Number(req.params.userId);
     if (!Number.isSafeInteger(userId) || userId < 1) {
@@ -2918,7 +2918,7 @@ app.post(
   }
 );
 
-app.get("/api/admin/support/messages/:id/image", requireOwner, (req, res) => {
+app.get("/api/admin/support/messages/:id/image", requireAdmin, (req, res) => {
   const messageId = Number(req.params.id);
   if (!Number.isSafeInteger(messageId) || messageId < 1) {
     return res.status(400).send("Invalid image ID");

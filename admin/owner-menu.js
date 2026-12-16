@@ -1,18 +1,15 @@
 (() => {
-  async function applyOwnerMenu() {
+  async function applyAdminMenu() {
     try {
       const response = await fetch("/api/me", {
         credentials: "same-origin",
         cache: "no-store"
       });
-
       if (!response.ok) throw new Error("Admin session unavailable");
-
       const data = await response.json();
-      if (data.status === "success" && data.admin?.role === "owner") return;
-
+      if (data.status === "success" && data.admin) return;
     } catch (error) {
-      // Fail closed: hide Owner-only navigation if verification fails.
+      // Fail closed if the admin session cannot be verified.
     }
 
     document.querySelectorAll('a[href]').forEach((link) => {
@@ -26,8 +23,8 @@
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", applyOwnerMenu, { once: true });
+    document.addEventListener("DOMContentLoaded", applyAdminMenu, { once: true });
   } else {
-    applyOwnerMenu();
+    applyAdminMenu();
   }
 })();
