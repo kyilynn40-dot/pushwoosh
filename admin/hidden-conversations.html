@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hidden Conversations</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#121212;color:#e5e7eb;font-size:13px}
+.layout{display:flex;height:100vh;min-height:520px}
+.sidebar{width:230px;flex-shrink:0;background:#181818;border-right:1px solid #303030;padding:20px 14px;display:flex;flex-direction:column;gap:9px}
+.brand{font-size:18px;font-weight:bold;color:#fff;margin:4px 8px 20px}
+.nav-link{display:block;padding:11px 12px;color:#aaa;text-decoration:none;border-radius:7px}
+.nav-link:hover,.nav-link.active{background:#292929;color:#fff}
+.main{flex:1;min-width:0;padding:20px;display:flex;flex-direction:column;gap:14px}
+.page-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:20px;margin:0;color:#fff}
+.header-actions{display:flex;gap:8px;flex-wrap:wrap}
+button,.button-link{border:1px solid #444;background:#292929;color:#eee;padding:9px 13px;border-radius:6px;cursor:pointer;font-size:12px;text-decoration:none}
+button:hover,.button-link:hover{background:#383838}
+button:disabled{opacity:.45;cursor:not-allowed}
+.restore-button{background:#176b42;border-color:#238653;color:#fff}
+.restore-button:hover{background:#1c8050}
+.chat-layout{display:grid;grid-template-columns:310px minmax(0,1fr);gap:14px;flex:1;min-height:0}
+.panel{background:#191919;border:1px solid #303030;border-radius:9px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.panel-heading{padding:14px;border-bottom:1px solid #303030;font-weight:bold}
+.search-wrap{padding:10px;border-bottom:1px solid #303030}
+input,textarea{font:inherit;background:#101010;border:1px solid #393939;color:#eee;border-radius:6px;padding:10px;outline:none}
+input:focus,textarea:focus{border-color:#3985c8}
+#userSearch{width:100%}
+.conversation-list{overflow-y:auto;flex:1}
+.conversation{padding:13px;border-bottom:1px solid #292929;cursor:pointer}
+.conversation:hover,.conversation.selected{background:#292929}
+.conversation-name{font-weight:bold;color:#f3f4f6;margin-bottom:6px}
+.conversation-preview{color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conversation-meta{display:flex;justify-content:space-between;gap:8px;margin-top:7px;color:#777;font-size:11px}
+.unread{background:#176b42;color:white;padding:2px 7px;border-radius:12px}
+.chat-header{padding:13px 15px;border-bottom:1px solid #303030;display:flex;justify-content:space-between;align-items:center;gap:10px}
+#chatUsername{font-weight:bold;font-size:14px}
+#chatSubtitle{color:#888;font-size:11px;margin-top:4px}
+#connectionStatus{color:#999;font-size:11px}
+.messages{padding:16px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:11px}
+.empty-state{color:#777;text-align:center;margin:auto;padding:20px}
+.message{max-width:78%;padding:10px 12px;border-radius:9px;background:#292929;align-self:flex-start;overflow-wrap:anywhere}
+.message.staff{background:#174b35;align-self:flex-end}
+.message-text{white-space:pre-wrap;line-height:1.5}
+.message-time{font-size:10px;color:#aaa;margin-top:6px}
+.message-image{display:block;max-width:min(300px,100%);max-height:260px;border-radius:6px;margin-top:7px;cursor:pointer}
+.composer{padding:12px;border-top:1px solid #303030;display:flex;flex-direction:column;gap:9px}
+#replyText{width:100%;resize:vertical;min-height:65px}
+.composer-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.file-label{color:#aaa;cursor:pointer}
+#replyImage{display:none}
+#fileName{color:#888;font-size:11px}
+#sendButton{background:#176b42;border-color:#238653;color:#fff}
+.notice{padding:10px 12px;border-radius:6px;background:#292929;color:#bbb;display:none}
+#imageModal{display:none;position:fixed;inset:0;background:#000d;z-index:10;align-items:center;justify-content:center;padding:20px}
+#imageModal img{max-width:95vw;max-height:90vh;object-fit:contain}
+#imageModal button{position:absolute;top:18px;right:18px}
+@media(max-width:760px){
+ .sidebar{width:62px;padding:12px 6px}
+ .brand{font-size:0;margin:5px}
+ .brand:after{content:"PW";font-size:15px}
+ .nav-link{font-size:0;text-align:center;padding:12px 4px}
+ .nav-link:after{content:"•";font-size:18px}
+ .chat-layout{grid-template-columns:1fr;grid-template-rows:minmax(150px,34%) minmax(250px,1fr)}
+ .main{padding:10px}
+ .message{max-width:90%}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+ <aside class="sidebar">
+  <div class="brand">PUSHWOOSH</div>
+  <a class="nav-link" href="admin-management.html">Admin Management</a>
+  <a class="nav-link" href="user-management.html">User Management</a>
+  <a class="nav-link" href="customerservice-management.html">Customer Service</a>
+  <a class="nav-link active" href="hidden-conversations.html">Hidden Conversations</a>
+  <a class="nav-link" href="guest-support-management.html">Guest Support</a>
+ </aside>
+ <main class="main">
+  <header class="page-header">
+   <div>
+    <h1>Hidden Conversations</h1>
+    <div style="color:#888;margin-top:5px">Owner-only · Hidden conversations and message history</div>
+   </div>
+   <div class="header-actions">
+    <a class="button-link" href="customerservice-management.html">Back to Customer Service</a>
+    <button id="refreshButton" type="button">Refresh</button>
+   </div>
+  </header>
+  <div id="notice" class="notice"></div>
+  <section class="chat-layout">
+   <div class="panel">
+    <div class="panel-heading">Hidden Users</div>
+    <div class="search-wrap"><input id="userSearch" type="search" placeholder="Search username..."></div>
+    <div id="conversationList" class="conversation-list"><div class="empty-state">Loading...</div></div>
+   </div>
+   <div class="panel">
+    <div class="chat-header">
+     <div><div id="chatUsername">Select a conversation</div><div id="chatSubtitle">Hidden conversation history</div></div>
+     <div class="header-actions"><span id="connectionStatus">Owner access</span><button id="restoreButton" class="restore-button" type="button" disabled>Restore</button></div>
+    </div>
+    <div id="messagesArea" class="messages"><div class="empty-state">Select a hidden user to view messages.</div></div>
+    <form id="replyForm" class="composer">
+     <textarea id="replyText" maxlength="2000" placeholder="Write a message..." disabled></textarea>
+     <div class="composer-bottom">
+      <div><label class="file-label" for="replyImage">Attach image</label><input id="replyImage" type="file" accept="image/jpeg,image/png,image/gif,image/webp,image/avif" disabled><span id="fileName"></span></div>
+      <button id="sendButton" type="submit" disabled>Send Reply</button>
+     </div>
+    </form>
+   </div>
+  </section>
+ </main>
+</div>
+<div id="imageModal"><button id="closeImage" type="button">Close</button><img id="modalImage" alt="Message attachment"></div>
+<script>
+(() => {
+ "use strict";
+ const $ = id => document.getElementById(id);
+ let currentUserId = null;
+ let conversations = [];
+ let loadingMessages = false;
+ let noticeTimer = null;
+
+ async function api(url, options = {}) {
+  const response = await fetch(url, {credentials:"same-origin", ...options});
+  let data = {};
+  try { data = await response.json(); } catch {}
+  if (response.status === 401) {
+   window.location.href = "/admin-login.html";
+   throw new Error("Please log in again.");
+  }
+  if (response.status === 403) throw new Error("Owner access is required.");
+  if (!response.ok) throw new Error(data.error || data.message || "Request failed.");
+  return data;
+ }
+
+ function showNotice(message) {
+  $("notice").textContent = message;
+  $("notice").style.display = "block";
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => $("notice").style.display = "none", 4000);
+ }
+
+ function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[char]);
+ }
+
+ function formatDate(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
+ }
+
+ async function verifyOwner() {
+  const data = await api("/api/me");
+  if (!data.admin || data.admin.role !== "owner") {
+   showNotice("This page is available to the Owner only.");
+   setTimeout(() => window.location.replace("/admin/customerservice-management.html"), 1200);
+   return false;
+  }
+  return true;
+ }
+
+ async function loadConversations() {
+  const search = $("userSearch").value.trim();
+  const data = await api("/api/admin/support/hidden-conversations?search=" + encodeURIComponent(search));
+  conversations = Array.isArray(data.conversations) ? data.conversations : [];
+  renderConversations();
+ }
+
+ function renderConversations() {
+  const list = $("conversationList");
+  if (!conversations.length) {
+   list.innerHTML = '<div class="empty-state">No hidden conversations found.</div>';
+   return;
+  }
+  list.innerHTML = conversations.map(item => {
+   const id = Number(item.user_id);
+   const selected = id === Number(currentUserId);
+   const preview = item.last_message || (item.message_count ? "Image attachment" : "No messages");
+   return `<div class="conversation ${selected ? "selected" : ""}" data-user-id="${id}">
+    <div class="conversation-name">${escapeHtml(item.username || "User " + id)}</div>
+    <div class="conversation-preview">${escapeHtml(preview)}</div>
+    <div class="conversation-meta"><span>${escapeHtml(formatDate(item.last_message_at || item.hidden_at))}</span>
+    <span>${Number(item.unread_count) > 0 ? `<span class="unread">${Number(item.unread_count)}</span>` : ""}</span></div>
+   </div>`;
+  }).join("");
+  list.querySelectorAll(".conversation").forEach(node => {
+   node.addEventListener("click", () => selectConversation(Number(node.dataset.userId)));
+  });
+ }
+
+ async function selectConversation(userId) {
+  currentUserId = userId;
+  const item = conversations.find(entry => Number(entry.user_id) === userId);
+  $("chatUsername").textContent = item ? item.username : "User " + userId;
+  $("chatSubtitle").textContent = "Hidden conversation · User ID " + userId;
+  $("replyText").disabled = false;
+  $("replyImage").disabled = false;
+  $("sendButton").disabled = false;
+  $("restoreButton").disabled = false;
+  renderConversations();
+  await loadMessages();
+  try {
+   await api(`/api/admin/support/hidden-conversations/${userId}/read`, {method:"POST"});
+   await loadConversations();
+  } catch (error) { showNotice(error.message); }
+ }
+
+ async function loadMessages() {
+  if (!currentUserId || loadingMessages) return;
+  loadingMessages = true;
+  try {
+   const data = await api(`/api/admin/support/hidden-conversations/${currentUserId}/messages`);
+   renderMessages(data.messages || []);
+  } finally {
+   loadingMessages = false;
+  }
+ }
+
+ function renderMessages(messages) {
+  const area = $("messagesArea");
+  if (!messages.length) {
+   area.innerHTML = '<div class="empty-state">No messages in this conversation.</div>';
+   return;
+  }
+  area.innerHTML = messages.map(message => {
+   const staff = message.sender_type === "admin" || message.sender_is_staff;
+   const imageUrl = message.image_url ? escapeHtml(message.image_url) : "";
+   return `<div class="message ${staff ? "staff" : ""}">
+    ${message.message ? `<div class="message-text">${escapeHtml(message.message)}</div>` : ""}
+    ${imageUrl ? `<img class="message-image" src="${imageUrl}" alt="Message attachment" loading="lazy">` : ""}
+    <div class="message-time">${staff ? "Admin" : "User"} · ${escapeHtml(formatDate(message.created_at))}</div>
+   </div>`;
+  }).join("");
+  area.querySelectorAll(".message-image").forEach(img => {
+   img.addEventListener("click", () => {
+    $("modalImage").src = img.src;
+    $("imageModal").style.display = "flex";
+   });
+  });
+  area.scrollTop = area.scrollHeight;
+ }
+
+ $("replyForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!currentUserId) return;
+  const message = $("replyText").value.trim();
+  const file = $("replyImage").files[0];
+  if (!message && !file) return;
+  if (file && file.size > 5 * 1024 * 1024) {
+   showNotice("Image must be 5MB or smaller.");
+   return;
+  }
+  const button = $("sendButton");
+  button.disabled = true;
+  try {
+   const form = new FormData();
+   form.append("message", message);
+   if (file) form.append("image", file);
+   await api(`/api/admin/support/hidden-conversations/${currentUserId}/messages`, {method:"POST",body:form});
+   $("replyText").value = "";
+   $("replyImage").value = "";
+   $("fileName").textContent = "";
+   await loadMessages();
+   await loadConversations();
+   showNotice("Reply sent.");
+  } catch (error) {
+   showNotice(error.message);
+  } finally {
+   button.disabled = !currentUserId;
+  }
+ });
+
+ $("restoreButton").addEventListener("click", async () => {
+  if (!currentUserId) return;
+  if (!confirm("Restore this conversation? It will return to the normal Customer Service list.")) return;
+  const id = currentUserId;
+  $("restoreButton").disabled = true;
+  try {
+   await api(`/api/admin/support/hidden-conversations/${id}/restore`, {method:"POST"});
+   currentUserId = null;
+   $("chatUsername").textContent = "Select a conversation";
+   $("chatSubtitle").textContent = "Hidden conversation history";
+   $("messagesArea").innerHTML = '<div class="empty-state">Conversation restored. Select another hidden user.</div>';
+   $("replyText").value = "";
+   $("replyText").disabled = true;
+   $("replyImage").value = "";
+   $("replyImage").disabled = true;
+   $("fileName").textContent = "";
+   $("sendButton").disabled = true;
+   $("restoreButton").disabled = true;
+   await loadConversations();
+   showNotice("Conversation restored successfully.");
+  } catch (error) {
+   showNotice(error.message);
+   $("restoreButton").disabled = false;
+  }
+ });
+
+ $("replyImage").addEventListener("change", () => {
+  const file = $("replyImage").files[0];
+  $("fileName").textContent = file ? file.name : "";
+ });
+ $("userSearch").addEventListener("input", () => loadConversations().catch(error => showNotice(error.message)));
+ $("refreshButton").addEventListener("click", () => {
+  loadConversations().then(loadMessages).catch(error => showNotice(error.message));
+ });
+ $("closeImage").addEventListener("click", () => {
+  $("imageModal").style.display = "none";
+  $("modalImage").src = "";
+ });
+ $("imageModal").addEventListener("click", event => {
+  if (event.target === $("imageModal")) $("closeImage").click();
+ });
+
+ async function start() {
+  try {
+   if (!(await verifyOwner())) return;
+   await loadConversations();
+   setInterval(() => {
+    loadConversations().catch(error => showNotice(error.message));
+    if (currentUserId) loadMessages().catch(error => showNotice(error.message));
+   }, 3000);
+  } catch (error) {
+   showNotice(error.message);
+  }
+ }
+ start();
+})();
+</script>
+</body>
+</html>

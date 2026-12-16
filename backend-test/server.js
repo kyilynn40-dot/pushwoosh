@@ -2935,6 +2935,230 @@ app.get("/api/admin/support/messages/:id/image", requireAdmin, (req, res) => {
 
 
 
+
+// Owner-only Hidden Customer Service Conversations
+
+function isHiddenCustomerServiceUser(userId) {
+  return !!db.prepare(`
+    SELECT 1 FROM customer_service_hidden_users WHERE user_id = ?
+  `).get(userId);
+}
+
+app.get("/api/admin/support/hidden-conversations", requireOwner, (req, res) => {
+  const search = String(req.query.search || "").trim().slice(0, 100);
+
+  try {
+    const conversations = db.prepare(`
+      SELECT
+        u.id AS user_id,
+        u.username,
+        hidden.hidden_at,
+        latest.message AS last_message,
+        latest.sender_type AS last_sender,
+        latest.created_at AS last_message_at,
+        COALESCE(totals.message_count, 0) AS message_count,
+        COALESCE(unread.unread_count, 0) AS unread_count
+      FROM customer_service_hidden_users hidden
+      INNER JOIN users u ON u.id = hidden.user_id
+      LEFT JOIN (
+        SELECT user_id, MAX(id) AS last_id, COUNT(*) AS message_count
+        FROM support_messages
+        GROUP BY user_id
+      ) totals ON totals.user_id = u.id
+      LEFT JOIN support_messages latest ON latest.id = totals.last_id
+      LEFT JOIN (
+        SELECT user_id, COUNT(*) AS unread_count
+        FROM support_messages
+        WHERE sender_type = 'user' AND admin_read_at IS NULL
+        GROUP BY user_id
+      ) unread ON unread.user_id = u.id
+      WHERE u.username LIKE ?
+      ORDER BY COALESCE(latest.id, 0) DESC, hidden.hidden_at DESC
+    `).all("%" + search + "%");
+
+    res.json({ status: "success", conversations });
+  } catch (error) {
+    console.error("Hidden Customer Service conversations error:", error);
+    res.status(500).json({ status: "error", message: "Could not load hidden conversations." });
+  }
+});
+
+app.get("/api/admin/support/hidden-conversations/:userId/messages", requireOwner, (req, res) => {
+  const userId = Number(req.params.userId);
+
+  if (!Number.isSafeInteger(userId) || userId < 1) {
+    return res.status(400).json({ status: "error", message: "Invalid user ID." });
+  }
+
+  if (!isHiddenCustomerServiceUser(userId)) {
+    return res.status(404).json({ status: "error", message: "Hidden conversation not found." });
+  }
+
+  const user = db.prepare("SELECT id, username FROM users WHERE id = ?").get(userId);
+  if (!user) {
+    return res.status(404).json({ status: "error", message: "User not found." });
+  }
+
+  try {
+    const rows = db.prepare(`
+      SELECT id, user_id, sender_type, message, image_data, created_at
+      FROM support_messages
+      WHERE user_id = ?
+      ORDER BY id ASC
+    `).all(userId);
+
+    const messages = rows.map(row => {
+      const item = formatSupportMessage(row);
+      if (row.image_data) {
+        item.image_url = `/api/admin/support/hidden-messages/${row.id}/image`;
+      }
+      return item;
+    });
+
+    res.json({ status: "success", user, messages });
+  } catch (error) {
+    console.error("Hidden Customer Service history error:", error);
+    res.status(500).json({ status: "error", message: "Could not load hidden chat history." });
+  }
+});
+
+app.post("/api/admin/support/hidden-conversations/:userId/read", requireOwner, (req, res) => {
+  const userId = Number(req.params.userId);
+
+  if (!Number.isSafeInteger(userId) || userId < 1) {
+    return res.status(400).json({ status: "error", message: "Invalid user ID." });
+  }
+
+  if (!isHiddenCustomerServiceUser(userId)) {
+    return res.status(404).json({ status: "error", message: "Hidden conversation not found." });
+  }
+
+  try {
+    const result = db.prepare(`
+      UPDATE support_messages
+      SET admin_read_at = CURRENT_TIMESTAMP
+      WHERE user_id = ? AND sender_type = 'user' AND admin_read_at IS NULL
+    `).run(userId);
+
+    res.json({ status: "success", marked_read: result.changes });
+  } catch (error) {
+    console.error("Hidden Customer Service read receipt error:", error);
+    res.status(500).json({ status: "error", message: "Could not mark messages as read." });
+  }
+});
+
+app.post(
+  "/api/admin/support/hidden-conversations/:userId/messages",
+  requireOwner,
+  (req, res, next) => {
+    const userId = Number(req.params.userId);
+
+    if (!Number.isSafeInteger(userId) || userId < 1) {
+      return res.status(400).json({ status: "error", message: "Invalid user ID." });
+    }
+
+    if (!isHiddenCustomerServiceUser(userId)) {
+      return res.status(404).json({ status: "error", message: "Hidden conversation not found." });
+    }
+
+    const user = db.prepare("SELECT id FROM users WHERE id = ?").get(userId);
+    if (!user) {
+      return res.status(404).json({ status: "error", message: "User not found." });
+    }
+
+    req.supportTargetUserId = userId;
+    next();
+  },
+  supportUpload.single("image"),
+  (req, res) => {
+    const message = String(req.body.message || "").trim();
+    const file = req.file;
+
+    if ((!message && !file) || message.length > 2000) {
+      return res.status(400).json({
+        status: "error",
+        message: "Enter a message or attach an image. Text limit is 2000 characters."
+      });
+    }
+
+    try {
+      const result = db.prepare(`
+        INSERT INTO support_messages
+          (user_id, sender_type, message, image_data, image_mime, image_name)
+        VALUES (?, 'admin', ?, ?, ?, ?)
+      `).run(
+        req.supportTargetUserId,
+        message,
+        file ? file.buffer : null,
+        file ? file.mimetype : null,
+        file ? file.originalname.slice(0, 255) : null
+      );
+
+      const row = db.prepare(`
+        SELECT id, user_id, sender_type, message, image_data, created_at
+        FROM support_messages WHERE id = ?
+      `).get(Number(result.lastInsertRowid));
+
+      const item = formatSupportMessage(row);
+      if (row.image_data) {
+        item.image_url = `/api/admin/support/hidden-messages/${row.id}/image`;
+      }
+
+      res.status(201).json({ status: "success", message: item });
+    } catch (error) {
+      console.error("Hidden Customer Service reply error:", error);
+      res.status(500).json({ status: "error", message: "Could not send reply." });
+    }
+  }
+);
+
+app.get("/api/admin/support/hidden-messages/:id/image", requireOwner, (req, res) => {
+  const messageId = Number(req.params.id);
+
+  if (!Number.isSafeInteger(messageId) || messageId < 1) {
+    return res.status(400).send("Invalid image ID.");
+  }
+
+  const row = db.prepare(`
+    SELECT message.image_data, message.image_mime
+    FROM support_messages message
+    INNER JOIN customer_service_hidden_users hidden
+      ON hidden.user_id = message.user_id
+    WHERE message.id = ?
+  `).get(messageId);
+
+  if (!row || !row.image_data) {
+    return res.status(404).send("Image not found.");
+  }
+
+  res.set("Content-Type", row.image_mime);
+  res.set("Cache-Control", "private, no-store");
+  res.send(row.image_data);
+});
+
+app.post("/api/admin/support/hidden-conversations/:userId/restore", requireOwner, (req, res) => {
+  const userId = Number(req.params.userId);
+
+  if (!Number.isSafeInteger(userId) || userId < 1) {
+    return res.status(400).json({ status: "error", message: "Invalid user ID." });
+  }
+
+  try {
+    const result = db.prepare(`
+      DELETE FROM customer_service_hidden_users WHERE user_id = ?
+    `).run(userId);
+
+    if (!result.changes) {
+      return res.status(404).json({ status: "error", message: "Hidden conversation not found." });
+    }
+
+    res.json({ status: "success", restored: true });
+  } catch (error) {
+    console.error("Restore Customer Service conversation error:", error);
+    res.status(500).json({ status: "error", message: "Could not restore conversation." });
+  }
+});
+
 // Guest customer support message formatting
 function formatGuestSupportMessage(row, imagePrefix) {
   const date = new Date(String(row.created_at).replace(" ", "T") + "Z");
