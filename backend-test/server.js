@@ -2801,15 +2801,19 @@ app.post("/api/admin/support/conversations/hide", requireOwner, (req, res) => {
       SELECT id, ? FROM users WHERE id = ?
     `);
 
-    const hideMany = db.transaction(() => {
+    db.exec("BEGIN IMMEDIATE");
+
+    try {
       let hiddenCount = 0;
       for (const id of uniqueIds) {
         hiddenCount += insertHidden.run(req.session.admin.id, id).changes;
       }
-      return hiddenCount;
-    });
-
-    res.json({ status: "success", hidden_count: hideMany() });
+      db.exec("COMMIT");
+      res.json({ status: "success", hidden_count: hiddenCount });
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
   } catch (error) {
     console.error("Hide Customer Service conversations error:", error);
     res.status(500).json({ status: "error", message: "Could not hide conversations." });
