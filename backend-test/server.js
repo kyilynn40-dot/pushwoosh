@@ -195,6 +195,16 @@ db.exec(`
 `);
 db.exec(`CREATE INDEX IF NOT EXISTS idx_support_messages_user_id_id ON support_messages(user_id, id)`);
 
+// Customer Service conversations hidden from all admin accounts.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS customer_service_hidden_users (
+    user_id INTEGER PRIMARY KEY,
+    hidden_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    hidden_by_admin INTEGER
+  )
+`);
+
+
 // Guest customer support conversations and messages
 db.exec(`
   CREATE TABLE IF NOT EXISTS guest_support_conversations (
@@ -2768,7 +2778,11 @@ app.get("/api/admin/support/conversations", requireOwner, (req, res) => {
         WHERE sender_type = 'user' AND admin_read_at IS NULL
         GROUP BY user_id
       ) unread ON unread.user_id = u.id
-      WHERE u.username LIKE ? ESCAPE '\\'
+      WHERE u.username LIKE ? ESCAPE '\\\\'
+        AND NOT EXISTS (
+          SELECT 1 FROM customer_service_hidden_users hidden
+          WHERE hidden.user_id = u.id
+        ) '\\'
       ORDER BY latest.id DESC
     `).all("%" + search + "%");
 
@@ -2776,6 +2790,39 @@ app.get("/api/admin/support/conversations", requireOwner, (req, res) => {
   } catch (error) {
     console.error("Admin support conversations error:", error);
     res.status(500).json({ status: "error", message: "Could not load conversations" });
+  }
+});
+
+
+app.post("/api/admin/support/conversations/hide", requireOwner, (req, res) => {
+  try {
+    const ids = req.body && req.body.userIds;
+    if (!Array.isArray(ids) || ids.length < 1 || ids.length > 200) {
+      return res.status(400).json({ status: "error", message: "Select between 1 and 200 conversations." });
+    }
+
+    const uniqueIds = [...new Set(ids.map(Number))];
+    if (uniqueIds.some(id => !Number.isSafeInteger(id) || id < 1)) {
+      return res.status(400).json({ status: "error", message: "Invalid user ID." });
+    }
+
+    const insertHidden = db.prepare(`
+      INSERT OR IGNORE INTO customer_service_hidden_users (user_id, hidden_by_admin)
+      SELECT id, ? FROM users WHERE id = ?
+    `);
+
+    const hideMany = db.transaction(() => {
+      let hiddenCount = 0;
+      for (const id of uniqueIds) {
+        hiddenCount += insertHidden.run(req.session.admin.id, id).changes;
+      }
+      return hiddenCount;
+    });
+
+    res.json({ status: "success", hidden_count: hideMany() });
+  } catch (error) {
+    console.error("Hide Customer Service conversations error:", error);
+    res.status(500).json({ status: "error", message: "Could not hide conversations." });
   }
 });
 

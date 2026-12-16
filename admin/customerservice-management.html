@@ -26,6 +26,15 @@ body{margin:0;font-family:Arial,sans-serif;background:#121212;color:#e5e7eb;font
 .search{width:100%;padding:11px 12px;background:#121212;border:1px solid #444;border-radius:4px;color:#fff;outline:none}
 .search:focus,.composer textarea:focus{border-color:#3b82f6}
 .conversation-list{overflow-y:auto;flex:1}
+.owner-tools{display:none;align-items:center;gap:9px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid #333;font-size:12px}
+.owner-tools.visible{display:flex}
+.owner-tools label{display:flex;align-items:center;gap:6px}
+.owner-tools button{padding:7px 12px;background:#b91c1c;border:1px solid #ef4444;color:white;border-radius:4px;cursor:pointer}
+.owner-tools button:disabled{opacity:.45;cursor:not-allowed}
+.owner-tools .selected-count{color:#9ca3af}
+.conversation-item{display:flex;align-items:center;border-bottom:1px solid #2c2c2c}
+.conversation-item .conversation{flex:1;min-width:0;border-bottom:0}
+.conversation-select{width:17px;height:17px;margin:0 0 0 10px;flex-shrink:0;accent-color:#2563eb;cursor:pointer}
 .conversation{width:100%;display:block;text-align:left;padding:14px 13px;background:transparent;border:0;border-bottom:1px solid #2c2c2c;color:#e5e7eb;cursor:pointer}
 .conversation:hover{background:#222}
 .conversation.selected{background:#202d42;border-left:3px solid #2563eb;padding-left:10px}
@@ -96,6 +105,11 @@ body{margin:0;font-family:Arial,sans-serif;background:#121212;color:#e5e7eb;font
         <div class="search-wrap">
           <input id="userSearch" class="search" type="search" placeholder="Search username..." autocomplete="off">
         </div>
+        <div id="ownerTools" class="owner-tools">
+          <label><input id="selectAllConversations" type="checkbox"> Select all</label>
+          <button id="hideSelectedButton" type="button" disabled>Hide Selected</button>
+          <span id="selectedCount" class="selected-count">0 selected</span>
+        </div>
         <div id="conversationList" class="conversation-list">
           <div class="empty-list">Loading conversations...</div>
         </div>
@@ -134,6 +148,12 @@ body{margin:0;font-family:Arial,sans-serif;background:#121212;color:#e5e7eb;font
 <script>
 (() => {
   const listEl = document.getElementById("conversationList");
+  const ownerTools = document.getElementById("ownerTools");
+  const selectAllEl = document.getElementById("selectAllConversations");
+  const hideSelectedButton = document.getElementById("hideSelectedButton");
+  const selectedCountEl = document.getElementById("selectedCount");
+  const selectedUserIds = new Set();
+  let isOwner = false;
   const searchEl = document.getElementById("userSearch");
   const messagesEl = document.getElementById("messagesArea");
   const usernameEl = document.getElementById("chatUsername");
@@ -182,6 +202,15 @@ body{margin:0;font-family:Arial,sans-serif;background:#121212;color:#e5e7eb;font
     return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
   }
 
+  function updateOwnerTools() {
+    if (!isOwner) return;
+    selectedCountEl.textContent = selectedUserIds.size + " selected";
+    hideSelectedButton.disabled = selectedUserIds.size === 0;
+    selectAllEl.checked = conversations.length > 0 &&
+      conversations.every(item => selectedUserIds.has(String(item.user_id)));
+    selectAllEl.indeterminate = selectedUserIds.size > 0 && !selectAllEl.checked;
+  }
+
   function renderConversations() {
     listEl.replaceChildren();
     if (!conversations.length) {
@@ -189,13 +218,35 @@ body{margin:0;font-family:Arial,sans-serif;background:#121212;color:#e5e7eb;font
       empty.className = "empty-list";
       empty.textContent = "No conversations found";
       listEl.appendChild(empty);
+      updateOwnerTools();
       return;
     }
+
     conversations.forEach(item => {
+      const wrapper = document.createElement("div");
+      wrapper.className = "conversation-item";
+
+      if (isOwner) {
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.className = "conversation-select";
+        checkbox.checked = selectedUserIds.has(String(item.user_id));
+        checkbox.setAttribute("aria-label", "Select conversation with " + (item.username || item.user_id));
+        checkbox.addEventListener("click", event => event.stopPropagation());
+        checkbox.addEventListener("change", () => {
+          const id = String(item.user_id);
+          if (checkbox.checked) selectedUserIds.add(id);
+          else selectedUserIds.delete(id);
+          updateOwnerTools();
+        });
+        wrapper.appendChild(checkbox);
+      }
+
       const button = document.createElement("button");
       button.type = "button";
       button.className = "conversation" + (String(item.user_id) === String(selectedUserId) ? " selected" : "");
       button.addEventListener("click", () => selectConversation(item));
+
       const top = document.createElement("div");
       top.className = "conversation-top";
       const name = document.createElement("span");
@@ -205,16 +256,22 @@ body{margin:0;font-family:Arial,sans-serif;background:#121212;color:#e5e7eb;font
       time.className = "conversation-time";
       time.textContent = formatTime(item.last_message_at);
       top.append(name, time);
+
       const preview = document.createElement("div");
       preview.className = "conversation-preview";
       preview.textContent = (item.last_sender === "admin" ? "You: " : "") + (item.last_message || "Image attachment");
+
       const count = document.createElement("div");
       count.className = "conversation-count";
-      count.textContent = Number(item.unread_count) > 0 ? item.unread_count + " unread" : ""; 
+      count.textContent = Number(item.unread_count) > 0 ? item.unread_count + " unread" : "";
       count.hidden = !(Number(item.unread_count) > 0);
+
       button.append(top, preview, count);
-      listEl.appendChild(button);
+      wrapper.appendChild(button);
+      listEl.appendChild(wrapper);
     });
+
+    updateOwnerTools();
   }
 
   async function loadConversations(keepSelection = true) {
@@ -305,6 +362,52 @@ body{margin:0;font-family:Arial,sans-serif;background:#121212;color:#e5e7eb;font
     }).then(() => loadConversations()).catch(error => console.error("Support read receipt failed:", error));
   }
 
+  selectAllEl.addEventListener("change", () => {
+    if (selectAllEl.checked) {
+      conversations.forEach(item => selectedUserIds.add(String(item.user_id)));
+    } else {
+      conversations.forEach(item => selectedUserIds.delete(String(item.user_id)));
+    }
+    renderConversations();
+  });
+
+  hideSelectedButton.addEventListener("click", async () => {
+    const ids = [...selectedUserIds];
+    if (!isOwner || !ids.length) return;
+    if (!window.confirm("Hide " + ids.length + " selected conversation(s) from the admin conversation lists? Messages and images will be preserved.")) return;
+
+    hideSelectedButton.disabled = true;
+    try {
+      await api("/api/admin/support/conversations/hide", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userIds: ids })
+      });
+
+      if (selectedUserId && ids.includes(String(selectedUserId))) {
+        selectedUserId = null;
+        usernameEl.textContent = "Select a conversation";
+        subtitleEl.textContent = "Choose a user to view messages";
+        messagesEl.replaceChildren();
+        const empty = document.createElement("div");
+        empty.className = "empty-chat";
+        empty.textContent = "Select a user from the conversation list";
+        messagesEl.appendChild(empty);
+        textEl.disabled = true;
+        imageEl.disabled = true;
+        sendButton.disabled = true;
+      }
+
+      ids.forEach(id => selectedUserIds.delete(String(id)));
+      await loadConversations(false);
+      toast("Selected conversations hidden. Messages and images were preserved.");
+    } catch (error) {
+      toast(error.message || "Could not hide conversations.");
+    } finally {
+      updateOwnerTools();
+    }
+  });
+
   form.addEventListener("submit", async event => {
     event.preventDefault();
     if (!selectedUserId || busy) return;
@@ -374,7 +477,19 @@ body{margin:0;font-family:Arial,sans-serif;background:#121212;color:#e5e7eb;font
     document.getElementById("modalImage").src = "";
   };
 
-  loadConversations();
+  async function initializeOwnerTools() {
+    try {
+      const data = await api("/api/me");
+      isOwner = data.admin && data.admin.role === "owner";
+      ownerTools.classList.toggle("visible", isOwner);
+    } catch (error) {
+      isOwner = false;
+      ownerTools.classList.remove("visible");
+    }
+    await loadConversations();
+  }
+
+  initializeOwnerTools();
   setInterval(() => {
     loadConversations();
     if (selectedUserId) loadMessages(false);
