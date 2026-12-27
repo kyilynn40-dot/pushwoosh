@@ -44,6 +44,30 @@ if (!adminColumns.some(column => column.name === "role")) {
 }
 db.prepare("UPDATE admins SET role = 'owner' WHERE username = ?").run("kaung");
 
+// Admin invitation codes and per-admin user isolation.
+const adminScopeColumns = db.prepare("PRAGMA table_info(admins)").all();
+
+if (!adminScopeColumns.some(column => column.name === "invitation_code")) {
+  db.exec("ALTER TABLE admins ADD COLUMN invitation_code TEXT");
+}
+
+if (!adminScopeColumns.some(column => column.name === "user_scope_enabled")) {
+  db.exec("ALTER TABLE admins ADD COLUMN user_scope_enabled INTEGER NOT NULL DEFAULT 0");
+}
+
+db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_admins_invitation_code ON admins(invitation_code) WHERE invitation_code IS NOT NULL");
+
+// Link newly registered users to the Admin whose invitation code they used.
+// Existing users remain unassigned and retain their current access behavior.
+const registeredByColumns = db.prepare("PRAGMA table_info(users)").all();
+
+if (!registeredByColumns.some(column => column.name === "registered_by_admin_id")) {
+  db.exec("ALTER TABLE users ADD COLUMN registered_by_admin_id INTEGER");
+}
+
+db.exec("CREATE INDEX IF NOT EXISTS idx_users_registered_by_admin_id ON users(registered_by_admin_id)");
+
+
 // Database-level protection for the Owner account
 db.exec(`
   CREATE TRIGGER IF NOT EXISTS protect_owner_delete
@@ -639,6 +663,52 @@ function requireOwner(req, res, next) {
   }
   next();
 }
+// Determine which users the logged-in Admin can access.
+function getAdminUserScope(req) {
+  const admin = db.prepare(
+    "SELECT id, role, user_scope_enabled FROM admins WHERE id = ?"
+  ).get(req.session.admin.id);
+
+  if (!admin) {
+    return { unrestricted: false, adminId: -1 };
+  }
+
+  if (admin.role === "owner" || !Number(admin.user_scope_enabled)) {
+    return { unrestricted: true, adminId: null };
+  }
+
+  return { unrestricted: false, adminId: Number(admin.id) };
+}
+
+function canAccessUser(req, userId) {
+  const scope = getAdminUserScope(req);
+  if (scope.unrestricted) return true;
+
+  return !!db.prepare(
+    "SELECT 1 FROM users WHERE id = ? AND registered_by_admin_id = ?"
+  ).get(userId, scope.adminId);
+}
+
+function requireScopedUser(req, res, next) {
+  const userId = Number(req.params.id || req.params.userId);
+
+  if (!Number.isSafeInteger(userId) || userId < 1) {
+    return res.status(400).json({
+      status: "error",
+      message: "Invalid user ID"
+    });
+  }
+
+  if (!canAccessUser(req, userId)) {
+    return res.status(404).json({
+      status: "error",
+      message: "User not found"
+    });
+  }
+
+  next();
+}
+
 // Require a logged-in user session for account password changes
 function requireUser(req, res, next) {
   if (!req.session.user || !req.session.user.id) {
@@ -700,6 +770,19 @@ function generateInviteCode() {
     for (let i = 0; i < 6; i++) {
         code += letters[Math.floor(Math.random() * letters.length)];
     }
+
+    return code;
+}
+
+function generateAdminInviteCode() {
+    let code;
+
+    do {
+        code = "ADM" + generateInviteCode();
+    } while (
+        db.prepare("SELECT id FROM admins WHERE invitation_code = ?").get(code) ||
+        db.prepare("SELECT id FROM users WHERE my_invite_code = ?").get(code)
+    );
 
     return code;
 }
@@ -1024,7 +1107,12 @@ const normalizedInviteCode =
         ? inviteCode.trim().toUpperCase()
         : "";
 
+    const adminInviter = db.prepare(
+      "SELECT id FROM admins WHERE invitation_code = ? AND user_scope_enabled = 1"
+    ).get(normalizedInviteCode);
+
     const validInviteCode =
+      !!adminInviter ||
       normalizedInviteCode === "DSVSH" ||
       !!db.prepare(
         "SELECT id FROM users WHERE my_invite_code = ?"
@@ -1072,8 +1160,8 @@ do {
 );
     const result = db.prepare(`
       INSERT INTO users
-(username, phone, password_hash, transaction_password_hash, gender, profile_image, invite_code, balance, my_invite_code, register_ip)
-VALUES (?, ?, ?, ?, ?, ?, ?, 5, ?, ?)
+(username, phone, password_hash, transaction_password_hash, gender, profile_image, invite_code, balance, my_invite_code, register_ip, registered_by_admin_id)
+VALUES (?, ?, ?, ?, ?, ?, ?, 5, ?, ?, ?)
     `).run(
     username.trim(),
     phone.trim(),
@@ -1084,7 +1172,8 @@ VALUES (?, ?, ?, ?, ?, ?, ?, 5, ?, ?)
     gender === "female" ? "/media/profile_avatar_icons/female-1.png" : null,
     normalizedInviteCode,
     myInviteCode,
-    req.ip || null
+    req.ip || null,
+    adminInviter ? Number(adminInviter.id) : null
 );
 
     res.status(201).json({
@@ -1112,12 +1201,19 @@ VALUES (?, ?, ?, ?, ?, ?, ?, 5, ?, ?)
 
 // View registered users (admin only)
 app.get("/api/users", requireAdmin, (req, res) => {
-  const users = db.prepare(`
+  const scope = getAdminUserScope(req);
+
+  const query = `
     SELECT id, username, phone, gender, invite_code,
            balance, special_lucky_bonus, credit_score, my_invite_code, created_at, register_ip, last_login_at, last_seen_at
     FROM users
+    ${scope.unrestricted ? "" : "WHERE registered_by_admin_id = ?"}
     ORDER BY id DESC
-  `).all();
+  `;
+
+  const users = scope.unrestricted
+    ? db.prepare(query).all()
+    : db.prepare(query).all(scope.adminId);
 
   res.json({
     status: "success",
@@ -1126,7 +1222,7 @@ app.get("/api/users", requireAdmin, (req, res) => {
 });
 
 // Reset one user's Workbench order counter (admin only)
-app.post("/api/users/:id/reset-orders", requireAdmin, (req, res) => {
+app.post("/api/users/:id/reset-orders", requireAdmin, requireScopedUser, (req, res) => {
   try {
     const userId = Number(req.params.id);
     if (!Number.isInteger(userId) || userId < 1) {
@@ -1146,7 +1242,7 @@ app.post("/api/users/:id/reset-orders", requireAdmin, (req, res) => {
 });
 
 // Admin: update a user's login and/or transaction password
-app.post("/api/users/:id/passwords", requireAdmin, async (req, res) => {
+app.post("/api/users/:id/passwords", requireAdmin, requireScopedUser, async (req, res) => {
   try {
     const userId = Number(req.params.id);
     if (!Number.isInteger(userId) || userId < 1) {
@@ -1212,7 +1308,7 @@ app.post("/api/users/:id/passwords", requireAdmin, async (req, res) => {
 });
 
 // Admin: update a user's username
-app.post("/api/users/:id/username", requireAdmin, (req, res) => {
+app.post("/api/users/:id/username", requireAdmin, requireScopedUser, (req, res) => {
   try {
     const userId = Number(req.params.id);
     if (!Number.isInteger(userId) || userId < 1) {
@@ -1253,7 +1349,7 @@ app.post("/api/users/:id/username", requireAdmin, (req, res) => {
 });
 
 // Manage user balance (admin only)
-app.post("/api/users/:id/balance", requireAdmin, (req, res) => {
+app.post("/api/users/:id/balance", requireAdmin, requireScopedUser, (req, res) => {
   try {
     const userId = Number(req.params.id);
     const { action, amount } = req.body || {};
@@ -1308,7 +1404,7 @@ app.post("/api/users/:id/balance", requireAdmin, (req, res) => {
 });
 
 // Manage Special Lucky Bonus separately from wallet balance (admin only)
-app.post("/api/users/:id/special-lucky-bonus", requireAdmin, (req, res) => {
+app.post("/api/users/:id/special-lucky-bonus", requireAdmin, requireScopedUser, (req, res) => {
   try {
     const userId = Number(req.params.id);
     const { action, amount } = req.body || {};
@@ -1352,7 +1448,7 @@ app.post("/api/users/:id/special-lucky-bonus", requireAdmin, (req, res) => {
 });
 
 // Update one user's Credit Score percentage (admin only)
-app.post("/api/users/:id/credit-score", requireAdmin, (req, res) => {
+app.post("/api/users/:id/credit-score", requireAdmin, requireScopedUser, (req, res) => {
   try {
     const userId = Number(req.params.id);
     const creditScore = Number(req.body?.credit_score);
@@ -1382,7 +1478,7 @@ app.post("/api/users/:id/credit-score", requireAdmin, (req, res) => {
 
 // Successive Order assignment management (admin only)
 
-app.get("/api/admin/successive-orders/:userId", requireAdmin, (req, res) => {
+app.get("/api/admin/successive-orders/:userId", requireAdmin, requireScopedUser, (req, res) => {
   try {
     const userId = Number(req.params.userId);
     if (!Number.isInteger(userId) || userId < 1) {
@@ -1421,7 +1517,7 @@ app.get("/api/admin/successive-orders/:userId", requireAdmin, (req, res) => {
   }
 });
 
-app.post("/api/admin/successive-orders/:userId", requireAdmin, (req, res) => {
+app.post("/api/admin/successive-orders/:userId", requireAdmin, requireScopedUser, (req, res) => {
   let inTransaction = false;
   try {
     const userId = Number(req.params.userId);
@@ -1511,13 +1607,17 @@ app.delete("/api/admin/successive-orders/:assignmentId", requireAdmin, (req, res
     }
 
     const assignment = db.prepare(`
-      SELECT a.id, a.status, a.order_number, u.workbench_order_count
+      SELECT a.id, a.status, a.order_number, u.workbench_order_count, u.id AS user_id
       FROM successive_order_assignments a
       JOIN users u ON u.id = a.user_id
       WHERE a.id = ?
     `).get(assignmentId);
 
     if (!assignment) {
+      return res.status(404).json({ status: "error", message: "Assignment not found" });
+    }
+
+    if (!canAccessUser(req, Number(assignment.user_id))) {
       return res.status(404).json({ status: "error", message: "Assignment not found" });
     }
 
@@ -1568,18 +1668,20 @@ app.post("/api/admins", requireOwner, async (req, res) => {
     }
 
     const hash = await bcrypt.hash(password, 12);
+    const invitationCode = generateAdminInviteCode();
 
     const result = db.prepare(`
-      INSERT INTO admins (username, password_hash)
-      VALUES (?, ?)
-    `).run(username, hash);
+      INSERT INTO admins (username, password_hash, invitation_code, user_scope_enabled)
+      VALUES (?, ?, ?, 1)
+    `).run(username, hash, invitationCode);
 
     res.status(201).json({
       status: "success",
       message: "Admin account created",
       admin: {
         id: Number(result.lastInsertRowid),
-        username
+        username,
+        invitationCode
       }
     });
 
@@ -1595,15 +1697,19 @@ app.post("/api/admins", requireOwner, async (req, res) => {
 // List admin accounts (password hashes are never returned)
 app.get("/api/admins", requireAdmin, (req, res) => {
   try {
-    const admins = db.prepare(
-      "SELECT id, username, role FROM admins ORDER BY id"
-    ).all();
+    const currentAdminRole = db.prepare(
+      "SELECT role FROM admins WHERE id = ?"
+    ).get(req.session.admin.id)?.role || "admin";
+
+    const admins = currentAdminRole === "owner"
+      ? db.prepare("SELECT id, username, role, invitation_code FROM admins ORDER BY id").all()
+      : db.prepare("SELECT id, username, role FROM admins ORDER BY id").all();
 
     return res.json({
       status: "success",
       admins,
       currentAdminId: Number(req.session.admin.id),
-      currentAdminRole: db.prepare("SELECT role FROM admins WHERE id = ?").get(req.session.admin.id)?.role || "admin"
+      currentAdminRole
     });
   } catch (error) {
     console.error("List admins error:", error);
@@ -2632,12 +2738,24 @@ app.post("/api/workbench/support/read", (req, res) => {
 
 app.get("/api/admin/support/unread", requireAdmin, (req, res) => {
   try {
-    const conversations = db.prepare(`
-      SELECT user_id, COUNT(*) AS unread_count
-      FROM support_messages
-      WHERE sender_type = 'user' AND admin_read_at IS NULL
-      GROUP BY user_id
-    `).all();
+    const scope = getAdminUserScope(req);
+    const conversations = scope.unrestricted
+      ? db.prepare(`
+          SELECT user_id, COUNT(*) AS unread_count
+          FROM support_messages
+          WHERE sender_type = 'user' AND admin_read_at IS NULL
+          GROUP BY user_id
+        `).all()
+      : db.prepare(`
+          SELECT sm.user_id, COUNT(*) AS unread_count
+          FROM support_messages sm
+          INNER JOIN users u ON u.id = sm.user_id
+          WHERE sm.sender_type = 'user'
+            AND sm.admin_read_at IS NULL
+            AND u.registered_by_admin_id = ?
+          GROUP BY sm.user_id
+        `).all(scope.adminId);
+
     const total = conversations.reduce((sum, row) => sum + row.unread_count, 0);
     res.json({ status: "success", count: total, conversations });
   } catch (error) {
@@ -2650,6 +2768,9 @@ app.post("/api/admin/support/conversations/:userId/read", requireAdmin, (req, re
   const userId = Number(req.params.userId);
   if (!Number.isSafeInteger(userId) || userId < 1) {
     return res.status(400).json({ status: "error", message: "Invalid user ID" });
+  }
+  if (!canAccessUser(req, userId)) {
+    return res.status(404).json({ status: "error", message: "User not found" });
   }
   const result = db.prepare(`
     UPDATE support_messages
@@ -2746,6 +2867,15 @@ app.get("/api/admin/support/conversations", requireAdmin, (req, res) => {
   const search = String(req.query.search || "").trim().slice(0, 100);
 
   try {
+    const scope = getAdminUserScope(req);
+    const scopeFilter = scope.unrestricted
+      ? ""
+      : "AND u.registered_by_admin_id = ?";
+
+    const params = scope.unrestricted
+      ? ["%" + search + "%"]
+      : ["%" + search + "%", scope.adminId];
+
     const conversations = db.prepare(`
       SELECT
         u.id AS user_id,
@@ -2769,12 +2899,13 @@ app.get("/api/admin/support/conversations", requireAdmin, (req, res) => {
         GROUP BY user_id
       ) unread ON unread.user_id = u.id
       WHERE u.username LIKE ?
+        ${scopeFilter}
         AND NOT EXISTS (
           SELECT 1 FROM customer_service_hidden_users hidden
           WHERE hidden.user_id = u.id
         )
       ORDER BY latest.id DESC
-    `).all("%" + search + "%");
+    `).all(...params);
 
     res.json({ status: "success", conversations });
   } catch (error) {
@@ -2826,6 +2957,10 @@ app.get("/api/admin/support/conversations/:userId/messages", requireAdmin, (req,
     return res.status(400).json({ status: "error", message: "Invalid user ID" });
   }
 
+  if (!canAccessUser(req, userId)) {
+    return res.status(404).json({ status: "error", message: "User not found" });
+  }
+
   const user = db.prepare("SELECT id, username FROM users WHERE id = ?").get(userId);
   if (!user) {
     return res.status(404).json({ status: "error", message: "User not found" });
@@ -2863,7 +2998,7 @@ app.post(
       return res.status(400).json({ status: "error", message: "Invalid user ID" });
     }
     const user = db.prepare("SELECT id FROM users WHERE id = ?").get(userId);
-    if (!user) {
+    if (!user || !canAccessUser(req, userId)) {
       return res.status(404).json({ status: "error", message: "User not found" });
     }
     req.supportTargetUserId = userId;
@@ -2919,12 +3054,12 @@ app.get("/api/admin/support/messages/:id/image", requireAdmin, (req, res) => {
   }
 
   const row = db.prepare(`
-    SELECT image_data, image_mime
+    SELECT user_id, image_data, image_mime
     FROM support_messages
     WHERE id = ?
   `).get(messageId);
 
-  if (!row || !row.image_data) {
+  if (!row || !row.image_data || !canAccessUser(req, Number(row.user_id))) {
     return res.status(404).send("Image not found");
   }
 

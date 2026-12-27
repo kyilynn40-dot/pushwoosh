@@ -78,7 +78,7 @@ th{background:#f9fafb;color:#4b5563}
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>ID</th><th>Username</th><th>Account</th><th>Action</th></tr></thead>
+          <thead><tr><th>ID</th><th>Username</th><th>Account</th><th id="invitationCodeHeader" style="display:none">Invitation Code</th><th>Action</th></tr></thead>
           <tbody id="adminRows"><tr><td colspan="4">Loading...</td></tr></tbody>
         </table>
       </div>
@@ -100,7 +100,7 @@ async function loadAdmins() {
   rows.replaceChildren();
   const loading = document.createElement("tr");
   const loadingCell = document.createElement("td");
-  loadingCell.colSpan = 4;
+  loadingCell.colSpan = 5;
   loadingCell.textContent = "Loading...";
   loading.appendChild(loadingCell);
   rows.appendChild(loading);
@@ -115,12 +115,14 @@ async function loadAdmins() {
     currentAdminRole = data.currentAdminRole || "admin";
     document.getElementById("createAdminCard").style.display =
       currentAdminRole === "owner" ? "" : "none";
+    document.getElementById("invitationCodeHeader").style.display =
+      currentAdminRole === "owner" ? "" : "none";
     rows.replaceChildren();
 
     if (!data.admins.length) {
       const tr = document.createElement("tr");
       const td = document.createElement("td");
-      td.colSpan = 4;
+      td.colSpan = 5;
       td.textContent = "No admin accounts found.";
       tr.appendChild(td);
       rows.appendChild(tr);
@@ -134,7 +136,30 @@ async function loadAdmins() {
       const nameCell = document.createElement("td");
       nameCell.textContent = admin.username;
       const accountCell = document.createElement("td");
+      const invitationCell = document.createElement("td");
       const actionCell = document.createElement("td");
+      invitationCell.style.display = currentAdminRole === "owner" ? "" : "none";
+
+      if (currentAdminRole === "owner" && admin.invitation_code) {
+        const codeText = document.createElement("span");
+        codeText.textContent = admin.invitation_code + " ";
+        invitationCell.appendChild(codeText);
+
+        const copyButton = document.createElement("button");
+        copyButton.type = "button";
+        copyButton.textContent = "Copy";
+        copyButton.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(admin.invitation_code);
+            showMessage("Invitation code copied: " + admin.invitation_code, "success");
+          } catch (error) {
+            showMessage("Could not copy invitation code. Please copy it manually.", "error");
+          }
+        });
+        invitationCell.appendChild(copyButton);
+      } else {
+        invitationCell.textContent = "—";
+      }
 
       const isCurrent = Number(admin.id) === currentAdminId;
       const isOwner = admin.role === "owner";
@@ -155,14 +180,14 @@ async function loadAdmins() {
       }
       actionCell.appendChild(button);
 
-      tr.append(idCell, nameCell, accountCell, actionCell);
+      tr.append(idCell, nameCell, accountCell, invitationCell, actionCell);
       rows.appendChild(tr);
     });
   } catch (error) {
     rows.replaceChildren();
     const tr = document.createElement("tr");
     const td = document.createElement("td");
-    td.colSpan = 4;
+    td.colSpan = 5;
     td.textContent = error.message;
     tr.appendChild(td);
     rows.appendChild(tr);
